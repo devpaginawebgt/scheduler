@@ -139,3 +139,71 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Run `vendor/bin/pest` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
 
 </laravel-boost-guidelines>
+
+## Bot Architecture
+
+This project is a WhatsApp bot for Página Web Guatemala, focused on presenting the IA Conversacional service and booking demo appointments.
+
+### Message Pipeline (Chatwoot → Bot)
+
+```
+WhatsApp user → Chatwoot inbox → POST /api/chatwoot/webhook
+  ↓ VerifyChatwootSignature (HMAC sha256, timestamp ± 5 min)
+  ↓ ChatwootBotController::handle()
+  ↓ RunAfterResponse middleware → returns 200 immediately
+  ↓ (after response sent) dispatches job
+```
+
+Two job paths:
+- `content_attributes.whatsapp_flow_response` present → `ProcessFlowSubmissionJob`
+- Regular text message → `ProcessChatwootMessageJob`
+
+Special event: `conversation_opened` → marks `BotConversation` as `handoff`, stops bot.
+
+### Bot Conversation Flow (ProcessChatwootMessageJob)
+
+Gemini classifies each message into one category and returns `{categoria, mensaje}`:
+
+| Category | Action |
+|---|---|
+| `saludo` | Send Gemini greeting only (leads user toward IA topic) |
+| `informacion` | Send `INFO_MESSAGE` (lorem ipsum placeholder, needs real content) |
+| `agendar` | Send WhatsApp Flow button directly (no preceding text) |
+| `agente` | Send Gemini message + handoff to human agent |
+| `desconocido` | Send Gemini message |
+
+Designed as a two-turn discovery: `saludo` asks if they're interested → user says yes → `informacion` sends the info + "would you like to book?" → user says yes → `agendar` sends flow button.
+
+Guards (before Gemini): message too long, too many bot messages → both trigger handoff with a friendly message.
+
+### WhatsApp Flow Pipeline
+
+```
+User fills form in WhatsApp → submits
+  → Chatwoot receives submission as message_created with content_attributes.whatsapp_flow_response
+  → ChatwootBotController dispatches ProcessFlowSubmissionJob
+  → Saves Appointment to DB
+  → Creates Google Calendar event (with Google Meet link)
+  → Sends confirmation message with date/time formatted in Spanish
+  → Sends Google Meet link as second message
+  → Handoff conversation
+```
+
+Flow screens: DATOS_EMPRESA (empresa, correo, mensajes) → DISPONIBILIDAD (fecha, hora).
+`flow_token` is set to `conv_{chatwootConvId}` for correlation.
+
+### Key Files
+
+- `app/Jobs/ProcessChatwootMessageJob.php` — bot logic, Gemini routing, `INFO_MESSAGE` placeholder
+- `app/Jobs/ProcessFlowSubmissionJob.php` — appointment saving, calendar event, confirmation
+- `app/Services/GeminiService.php` — Gemini API call, system prompt, category definitions
+- `app/Services/ChatwootApiService.php` — Chatwoot API + WhatsApp Cloud API (flow button)
+- `app/Services/CalendarService.php` — Google Calendar event creation
+- `app/Http/Controllers/Api/ChatwootBotController.php` — webhook entry, event routing
+- `app/Http/Controllers/Api/WhatsAppFlowController.php` — flow screen navigation (not final submit)
+
+### Pending / Watch For
+
+- `INFO_MESSAGE` in `ProcessChatwootMessageJob` is lorem ipsum — needs real content about IA Conversacional.
+- System prompt is hardcoded in `GeminiService` — may move to DB for easier editing.
+- `QUEUE_CONNECTION` must be `sync` on shared hosting (no persistent workers); jobs run via terminable middleware after response.
