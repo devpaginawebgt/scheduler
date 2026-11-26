@@ -7,8 +7,6 @@ use Illuminate\Support\Facades\Log;
 
 class GeminiService
 {
-    private const TEMPERATURE = 0.1;
-
     private const SYSTEM_PROMPT = <<<'PROMPT'
 Eres el asistente virtual de Página Web Guatemala, especializado en presentar nuestra solución de IA Conversacional: chatbots inteligentes para WhatsApp que atienden clientes, responden preguntas y agendan citas de forma automática. Contamos con 14 años de experiencia trabajando con empresas del mercado local e internacional.
 
@@ -51,7 +49,7 @@ PROMPT;
 
     public function classify(array $history, string $name = ''): array
     {
-        $model = config('chatwoot.gemini_model', 'gemini-2.0-flash-lite');
+        $model = config('chatwoot.gemini_model', 'gemini-3.5-flash-lite');
         $apiKey = config('chatwoot.gemini_api_key');
 
         $historyText = '';
