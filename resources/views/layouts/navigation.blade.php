@@ -1,5 +1,5 @@
-<nav class="bg-white border-b border-gray-100">
-    <div class="2xl:max-w-400 mx-auto px-6">
+<nav class="bg-white border-b border-gray-100 shadow">
+    <div class="2xl:max-w-400 mx-auto px-6 py-1">
         <div class="flex justify-between h-14">
 
             {{-- Logo + links --}}
@@ -8,7 +8,7 @@
                     <img src="{{ asset('logo.png') }}" alt="PWG" class="h-10 w-auto">
                 </a>
 
-                <div class="hidden sm:flex items-center gap-1">
+                <div class="hidden sm:flex items-center gap-4">
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                         Dashboard
                     </x-nav-link>
