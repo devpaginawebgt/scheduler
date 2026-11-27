@@ -107,14 +107,8 @@ class ProcessChatwootMessageJob implements ShouldQueue
             $chatwoot->send($this->chatwootConvId, $mensaje);
             $chatwoot->handoff($this->chatwootConvId);
             $conversation->update(['state' => 'handoff']);
-        } elseif ($categoria === 'agendar') {
-            $chatwoot->sendFlowButton($this->chatwootConvId, $this->phone);
-        } elseif ($categoria === 'saludo') {
-            $chatwoot->sendFlowButton($this->chatwootConvId, $this->phone, $mensaje);
         } else {
-            // identificacion, desconocido
-            $chatwoot->send($this->chatwootConvId, $mensaje);
-            $chatwoot->sendFlowButton($this->chatwootConvId, $this->phone);
+            $chatwoot->sendFlowButton($this->chatwootConvId, $this->phone, $mensaje);
         }
 
         BotMessage::create([

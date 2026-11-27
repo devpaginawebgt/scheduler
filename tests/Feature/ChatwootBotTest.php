@@ -205,13 +205,13 @@ it('job calls handoff when category is agente', function (): void {
     expect(BotConversation::where('chatwoot_conversation_id', 102)->value('state'))->toBe('handoff');
 });
 
-it('job sends gemini response and flow button when category is informacion', function (): void {
+it('job sends flow button with gemini response as body when category is informacion', function (): void {
     $gemini = Mockery::mock(GeminiService::class);
     $gemini->shouldReceive('classify')->once()->andReturn(['categoria' => 'informacion', 'mensaje' => 'Los planes empiezan desde Q300 al mes.']);
     app()->instance(GeminiService::class, $gemini);
 
     $chatwoot = Mockery::mock(ChatwootApiService::class);
-    $chatwoot->shouldReceive('send')->once();
+    $chatwoot->shouldNotReceive('send');
     $chatwoot->shouldReceive('sendFlowButton')->once();
     app()->instance(ChatwootApiService::class, $chatwoot);
 
