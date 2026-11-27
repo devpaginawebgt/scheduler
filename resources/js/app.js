@@ -36,11 +36,11 @@ const sourceLabels = {
 };
 
 const stageColors = {
-    'Nueva':       'bg-sky-100 text-sky-700',
-    'Seguimiento': 'bg-amber-100 text-amber-700',
-    'Demo':        'bg-violet-100 text-violet-700',
-    'Cliente':     'bg-emerald-100 text-emerald-700',
-    'Descartado':  'bg-gray-100 text-gray-500',
+    'Nueva':      'bg-sky-100 text-sky-700',
+    'Demo':       'bg-violet-100 text-violet-700',
+    'Cotizacion': 'bg-amber-100 text-amber-700',
+    'Cliente':    'bg-emerald-100 text-emerald-700',
+    'Descartado': 'bg-gray-100 text-gray-500',
 };
 
 function buildDrawerRow(label, value) {

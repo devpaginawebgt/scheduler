@@ -3,23 +3,31 @@
         @foreach ($stages as $stage)
             @php
                 $headerClass = match($stage->name) {
+                    'Demo'       => 'bg-orange-100',
+                    'Cotizacion' => 'bg-blue-100',
                     'Cliente'    => 'bg-emerald-100',
-                    'Descartado' => 'bg-gray-200',
+                    'Descartado' => 'bg-red-100',
                     default      => 'bg-white',
                 };
                 $headerTextClass = match($stage->name) {
+                    'Demo'       => 'text-orange-800',
+                    'Cotizacion' => 'text-blue-800',
                     'Cliente'    => 'text-emerald-800',
-                    'Descartado' => 'text-gray-500',
+                    'Descartado' => 'text-red-500',
                     default      => 'text-gray-800',
                 };
                 $headerBadgeClass = match($stage->name) {
+                    'Demo'       => 'bg-orange-200 text-orange-700',
+                    'Cotizacion' => 'bg-blue-200 text-blue-700',
                     'Cliente'    => 'bg-emerald-200 text-emerald-700',
-                    'Descartado' => 'bg-gray-300 text-gray-500',
+                    'Descartado' => 'bg-red-300 text-red-500',
                     default      => 'bg-gray-100 text-gray-400',
                 };
                 $cardClass = match($stage->name) {
+                    'Demo'       => 'bg-orange-50 border-orange-100',
+                    'Cotizacion' => 'bg-blue-50 border-blue-100',
                     'Cliente'    => 'bg-emerald-50 border-emerald-100',
-                    'Descartado' => 'bg-gray-100 border-gray-200',
+                    'Descartado' => 'bg-red-100 border-red-200',
                     default      => 'bg-white border-gray-100',
                 };
             @endphp
