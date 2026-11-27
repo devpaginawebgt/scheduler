@@ -39,11 +39,11 @@ class ProcessFlowSubmissionJob implements ShouldQueue
 
         $eventLink = $this->createCalendarEvent($calendar, $appointment);
 
-        $chatwoot->send($this->chatwootConvId, $this->buildConfirmation((string) $scheduledAt));
-
-        if ($eventLink) {
-            $chatwoot->send($this->chatwootConvId, "Hemos enviado la invitación a la reunión a tu correo electrónico, y también te dejamos el link de acceso en este chat:\n{$eventLink}");
-        }
+        $chatwoot->send($this->chatwootConvId, $this->buildConfirmation(
+            (string) $scheduledAt,
+            $appointment->email,
+            $eventLink,
+        ));
 
         $chatwoot->handoff($this->chatwootConvId, 'Appointment booked via Flow');
 
@@ -107,19 +107,31 @@ class ProcessFlowSubmissionJob implements ShouldQueue
         return implode("\n", $lines);
     }
 
-    private function buildConfirmation(string $scheduledAt): string
+    private function buildConfirmation(string $scheduledAt, ?string $email, ?string $eventLink): string
     {
         $tz = config('whatsapp.flow_timezone', 'America/Guatemala');
         $dt = CarbonImmutable::createFromFormat('Y-m-d\TH:i', $scheduledAt, $tz);
 
         if (! $dt) {
-            return '¡Listo! Tu cita ha sido registrada. Gracias por agendar con nosotros, te esperamos.';
+            return "Listo, {$this->name}. Tu demo ha sido agendada. Te esperamos pronto.";
         }
 
         $dateFmt = $dt->locale('es')->isoFormat('dddd D [de] MMMM');
         $timeFmt = $this->formatTime($dt);
 
-        return "¡Listo! Te esperamos el {$dateFmt} a las {$timeFmt}. Gracias por agendar tu cita con nosotros.";
+        $parts = ["Listo, {$this->name}. Tu demo quedó el {$dateFmt} a las {$timeFmt}."];
+
+        if ($email && $eventLink) {
+            $parts[] = "Te enviamos la invitación a {$email} y aquí tienes el enlace de la demo: {$eventLink}.";
+        } elseif ($email) {
+            $parts[] = "Te enviamos la invitación a {$email}.";
+        } elseif ($eventLink) {
+            $parts[] = "Aquí tienes el enlace de la demo: {$eventLink}.";
+        }
+
+        $parts[] = 'Para aprovecharla, piensa en las preguntas que más te hacen tus clientes.';
+
+        return implode(' ', $parts);
     }
 
     private function formatTime(CarbonImmutable $dt): string

@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\LeadFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Lead extends Model
+{
+    /** @use HasFactory<LeadFactory> */
+    use HasFactory, SoftDeletes;
+
+    protected $fillable = [
+        'whatsapp_name',
+        'conversation_id',
+        'stage_id',
+        'appointment_id',
+        'name',
+        'company',
+        'email',
+        'messages',
+        'business',
+        'source',
+    ];
+
+    public function stage(): BelongsTo
+    {
+        return $this->belongsTo(Stage::class);
+    }
+
+    public function conversation(): BelongsTo
+    {
+        return $this->belongsTo(BotConversation::class, 'conversation_id');
+    }
+
+    public function appointment(): BelongsTo
+    {
+        return $this->belongsTo(Appointment::class);
+    }
+}
