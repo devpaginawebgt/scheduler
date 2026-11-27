@@ -41,12 +41,14 @@ class ChatwootApiService
         }
     }
 
-    public function sendFlowButton(int $chatwootConvId, string $recipientPhone): void
+    public function sendFlowButton(int $chatwootConvId, string $recipientPhone, ?string $bodyText = null): void
     {
         $version = config('whatsapp.api_version', 'v21.0');
         $phoneNumberId = config('whatsapp.phone_number_id');
         $accessToken = config('whatsapp.access_token');
         $flowId = config('chatwoot.whatsapp_flow_id');
+
+        $body = $bodyText ?? '¡Perfecto! Agendemos tu reunión. Completa tus datos y selecciona la fecha y hora que te queden mejor.';
 
         $response = Http::withToken($accessToken)
             ->timeout(10)
@@ -56,14 +58,14 @@ class ChatwootApiService
                 'type' => 'interactive',
                 'interactive' => [
                     'type' => 'flow',
-                    'body' => ['text' => '¡Perfecto! Agendemos tu reunión. Completa tus datos y selecciona la fecha y hora que te queden mejor.'],
+                    'body' => ['text' => $body],
                     'action' => [
                         'name' => 'flow',
                         'parameters' => [
                             'flow_message_version' => '3',
                             'flow_token' => 'conv_'.$chatwootConvId,
                             'flow_id' => $flowId,
-                            'flow_cta' => 'Agendar cita',
+                            'flow_cta' => 'Agendar demo',
                             'flow_action' => 'navigate',
                             'flow_action_payload' => ['screen' => 'DATOS_EMPRESA'],
                         ],

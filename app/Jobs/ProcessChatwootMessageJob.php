@@ -25,6 +25,13 @@ Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor i
 ¿Te gustaría agendar una reunión para conocer más sobre cómo implementarlo en tu empresa?
 TEXT;
 
+    private const SOURCES = [
+        'Hola, vi su anuncio y quiero saber cómo responder más rápido en WhatsApp.' => 'meta_ad',
+        'Hola, vengo de la página y quiero agendar una demo de PWG Responde.' => 'landing_demo',
+        'Hola, ya vi la página y tengo una pregunta' => 'landing_question',
+        'Hola, quiero información sobre los precios de PWG Responde.' => 'landing_price',
+    ];
+
     public function __construct(
         private readonly int $chatwootConvId,
         private readonly string $text,
@@ -61,6 +68,13 @@ TEXT;
             return;
         }
 
+        if (! $conversation->origin) {
+            $detected = self::SOURCES[$this->text] ?? null;
+            if ($detected) {
+                $conversation->update(['origin' => $detected]);
+            }
+        }
+
         BotMessage::create([
             'bot_conversation_id' => $conversation->id,
             'role' => 'user',
@@ -76,7 +90,7 @@ TEXT;
             ->values()
             ->all();
 
-        $result = $gemini->classify($history, $this->name);
+        $result = $gemini->classify($history, $this->firstNameOnly($this->name), $conversation->origin ?? '');
         $categoria = $result['categoria'];
         $mensaje = $result['mensaje'];
 
@@ -89,12 +103,15 @@ TEXT;
         } elseif ($categoria === 'agendar') {
             $chatwoot->sendFlowButton($this->chatwootConvId, $this->phone);
         } elseif ($categoria === 'saludo') {
-            $chatwoot->send($this->chatwootConvId, $mensaje);
+            $chatwoot->sendFlowButton($this->chatwootConvId, $this->phone, $mensaje);
         } elseif ($categoria === 'informacion') {
             $chatwoot->send($this->chatwootConvId, self::INFO_MESSAGE);
             $savedText = self::INFO_MESSAGE;
+            $chatwoot->sendFlowButton($this->chatwootConvId, $this->phone);
         } else {
+            // identificacion, desconocido
             $chatwoot->send($this->chatwootConvId, $mensaje);
+            $chatwoot->sendFlowButton($this->chatwootConvId, $this->phone);
         }
 
         BotMessage::create([
@@ -103,5 +120,23 @@ TEXT;
             'text' => $savedText,
             'category' => $categoria,
         ]);
+    }
+
+    private function firstNameOnly(string $name): string
+    {
+        $name = trim($name);
+
+        if ($name === '') {
+            return '';
+        }
+
+        $first = explode(' ', $name)[0];
+
+        // Discard if first token doesn't start with a Unicode letter (e.g. emoji, number)
+        if (! preg_match('/^\p{L}/u', $first)) {
+            return '';
+        }
+
+        return $first;
     }
 }

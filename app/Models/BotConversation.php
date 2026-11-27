@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class BotConversation extends Model
 {
-    protected $fillable = ['chatwoot_conversation_id', 'state', 'phone', 'name'];
+    protected $fillable = ['chatwoot_conversation_id', 'state', 'phone', 'name', 'origin'];
 
     public function messages(): HasMany
     {

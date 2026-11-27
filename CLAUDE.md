@@ -160,19 +160,30 @@ Two job paths:
 
 Special event: `conversation_opened` → marks `BotConversation` as `handoff`, stops bot.
 
+### Bot Tone & Persona
+
+The bot speaks as a PWG team member, not as a virtual assistant. Key rules:
+- Always say **PWG**, never "Página Web Guatemala".
+- Use **tuteo** (tú). Greet by name. Use "con gusto", "claro", "perfecto".
+- Never say "soy un asistente virtual", "seleccione una opción", "no entendí su solicitud".
+- If something is unclear, ask naturally: "¿Me lo explicas un poco más?"
+- If asked whether bot or human: "Soy el agente de IA de PWG, el mismo que podrías tener en tu negocio. Si prefieres, te paso con alguien del equipo." — no handoff unless they confirm.
+- CTA button label: **"Agendar demo"** (never "Agendar cita").
+
 ### Bot Conversation Flow (ProcessChatwootMessageJob)
 
 Gemini classifies each message into one category and returns `{categoria, mensaje}`:
 
-| Category | Action |
-|---|---|
-| `saludo` | Send Gemini greeting only (leads user toward IA topic) |
-| `informacion` | Send `INFO_MESSAGE` (lorem ipsum placeholder, needs real content) |
-| `agendar` | Send WhatsApp Flow button directly (no preceding text) |
-| `agente` | Send Gemini message + handoff to human agent |
-| `desconocido` | Send Gemini message |
+| Category | Messages sent | Notes |
+|---|---|---|
+| `saludo` | 1 — interactive flow with Gemini greeting as body | Greeting + demo button in a single WhatsApp message |
+| `informacion` | 2 — `INFO_MESSAGE` text + flow button | INFO_MESSAGE is a lorem ipsum placeholder; needs real content |
+| `agendar` | 1 — flow button only | No preceding text |
+| `identificacion` | 2 — Gemini answer + flow button | No handoff |
+| `agente` | 1 — Gemini message + handoff | No flow button |
+| `desconocido` | 2 — Gemini message + flow button | |
 
-Designed as a two-turn discovery: `saludo` asks if they're interested → user says yes → `informacion` sends the info + "would you like to book?" → user says yes → `agendar` sends flow button.
+The flow button is sent after every non-handoff turn. For `saludo`, the Gemini text becomes the `body.text` of the interactive flow message (`ChatwootApiService::sendFlowButton($id, $phone, $bodyText)`).
 
 Guards (before Gemini): message too long, too many bot messages → both trigger handoff with a friendly message.
 
