@@ -4,6 +4,8 @@ namespace App\Jobs;
 
 use App\Models\BotConversation;
 use App\Models\BotMessage;
+use App\Models\Lead;
+use App\Models\Stage;
 use App\Services\ChatwootApiService;
 use App\Services\GeminiService;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -73,6 +75,17 @@ TEXT;
             if ($detected) {
                 $conversation->update(['origin' => $detected]);
             }
+        }
+
+        if (! Lead::where('conversation_id', $conversation->id)->exists()) {
+            $stageId = Stage::where('name', 'Nueva')->value('id');
+            Lead::create([
+                'conversation_id' => $conversation->id,
+                'stage_id'        => $stageId,
+                'whatsapp_name'   => $this->name,
+                'phone'           => $this->phone,
+                'source'          => $conversation->origin,
+            ]);
         }
 
         BotMessage::create([

@@ -13,16 +13,17 @@ class LeadFactory extends Factory
     public function definition(): array
     {
         return [
-            'whatsapp_name'  => fake()->name(),
+            'whatsapp_name'   => fake()->name(),
+            'phone'           => fake()->e164PhoneNumber(),
             'conversation_id' => null,
-            'stage_id'       => 1,
-            'appointment_id' => null,
-            'name'           => null,
-            'company'        => null,
-            'email'          => null,
-            'messages'       => null,
-            'business'       => null,
-            'source'         => null,
+            'stage_id'        => 1,
+            'appointment_id'  => null,
+            'name'            => null,
+            'company'         => null,
+            'email'           => null,
+            'messages'        => null,
+            'business'        => null,
+            'source'          => null,
         ];
     }
 

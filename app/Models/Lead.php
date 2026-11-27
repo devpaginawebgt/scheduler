@@ -15,6 +15,7 @@ class Lead extends Model
 
     protected $fillable = [
         'whatsapp_name',
+        'phone',
         'conversation_id',
         'stage_id',
         'appointment_id',
