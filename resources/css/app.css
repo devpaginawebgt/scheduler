@@ -2,7 +2,7 @@
 @plugin "@tailwindcss/forms";
 
 @theme {
-    --font-family-sans: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
 
     --color-primary-50: var(--color-sky-50);
     --color-primary-100: var(--color-sky-100);

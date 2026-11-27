@@ -28,6 +28,10 @@
                     </x-slot>
 
                     <x-slot name="content">
+                        <x-dropdown-link :href="route('profile.edit')">
+                            Perfil
+                        </x-dropdown-link>
+
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
                             <x-dropdown-link :href="route('logout')"
@@ -59,6 +63,10 @@
             <div class="text-xs text-gray-500">{{ Auth::user()->email }}</div>
 
             <div class="mt-3">
+                <x-responsive-nav-link :href="route('profile.edit')">
+                    Perfil
+                </x-responsive-nav-link>
+
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <x-responsive-nav-link :href="route('logout')"
