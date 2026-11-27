@@ -5,26 +5,37 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ config('app.name', 'Laravel') }}</title>
+        <title>{{ config('app.name', 'PWG') }}</title>
 
-        <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
 
-        <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="font-sans text-gray-900 antialiased">
-        <div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0 bg-gray-100">
-            <div>
-                <a href="/">
-                    <x-application-logo class="w-20 h-20 fill-current text-gray-500" />
-                </a>
+    <body class="font-sans antialiased">
+        <div class="min-h-screen flex">
+
+            {{-- Left panel --}}
+            <div class="hidden lg:flex lg:w-5/12 relative flex-col justify-between p-12 overflow-hidden">
+                <img src="{{ asset('login.jpg') }}" alt="" class="absolute inset-0 w-full h-full object-cover">
+                <div class="absolute inset-0 bg-slate-900/60"></div>
+
+                <div class="relative">
+                    <img src="{{ asset('logo.png') }}" alt="PWG" class="h-16">
+                </div>
+
+                <div class="relative">
+                    <p class="text-white text-2xl mt-2">PWG Responde</p>
+                </div>
             </div>
 
-            <div class="w-full sm:max-w-md mt-6 px-6 py-4 bg-white shadow-md overflow-hidden sm:rounded-lg">
-                {{ $slot }}
+            {{-- Right panel --}}
+            <div class="flex-1 flex items-center justify-center p-8 bg-white">
+                <div class="w-full max-w-sm">
+                    {{ $slot }}
+                </div>
             </div>
+
         </div>
     </body>
 </html>
