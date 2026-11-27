@@ -19,7 +19,7 @@ class ProcessChatwootMessageJob implements ShouldQueue
 
     private const MAX_MSG_LEN = 600;
 
-    private const MAX_BOT_MSGS = 10;
+    private const MAX_BOT_MSGS = 12;
 
     private const SOURCES = [
         'Hola, vi su anuncio y quiero saber cómo responder más rápido en WhatsApp.' => 'meta_ad',

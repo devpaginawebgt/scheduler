@@ -81,6 +81,8 @@ class ChatwootApiService
                 'body' => $response->body(),
             ]);
         }
+
+        $this->send($chatwootConvId, "{$body} [Agendar demo]", private: true);
     }
 
     public function handoff(int $chatwootConvId, ?string $note = null): void
