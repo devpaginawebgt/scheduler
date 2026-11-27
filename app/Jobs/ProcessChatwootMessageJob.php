@@ -21,12 +21,6 @@ class ProcessChatwootMessageJob implements ShouldQueue
 
     private const MAX_BOT_MSGS = 10;
 
-    private const INFO_MESSAGE = <<<'TEXT'
-Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.
-
-¿Te gustaría agendar una reunión para conocer más sobre cómo implementarlo en tu empresa?
-TEXT;
-
     private const SOURCES = [
         'Hola, vi su anuncio y quiero saber cómo responder más rápido en WhatsApp.' => 'meta_ad',
         'Hola, vengo de la página y quiero agendar una demo de PWG Responde.' => 'landing_demo',
@@ -81,10 +75,10 @@ TEXT;
             $stageId = Stage::where('name', 'Nueva')->value('id');
             Lead::create([
                 'conversation_id' => $conversation->id,
-                'stage_id'        => $stageId,
-                'whatsapp_name'   => $this->name,
-                'phone'           => $this->phone,
-                'source'          => $conversation->origin,
+                'stage_id' => $stageId,
+                'whatsapp_name' => $this->name,
+                'phone' => $this->phone,
+                'source' => $conversation->origin,
             ]);
         }
 
@@ -117,10 +111,6 @@ TEXT;
             $chatwoot->sendFlowButton($this->chatwootConvId, $this->phone);
         } elseif ($categoria === 'saludo') {
             $chatwoot->sendFlowButton($this->chatwootConvId, $this->phone, $mensaje);
-        } elseif ($categoria === 'informacion') {
-            $chatwoot->send($this->chatwootConvId, self::INFO_MESSAGE);
-            $savedText = self::INFO_MESSAGE;
-            $chatwoot->sendFlowButton($this->chatwootConvId, $this->phone);
         } else {
             // identificacion, desconocido
             $chatwoot->send($this->chatwootConvId, $mensaje);

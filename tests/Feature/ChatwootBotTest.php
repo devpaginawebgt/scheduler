@@ -3,6 +3,7 @@
 use App\Jobs\ProcessChatwootMessageJob;
 use App\Models\BotConversation;
 use App\Models\BotMessage;
+use App\Models\Stage;
 use App\Services\ChatwootApiService;
 use App\Services\GeminiService;
 use Illuminate\Support\Facades\Queue;
@@ -43,6 +44,7 @@ function postWebhook(array $payload, string $secret = 'test-secret'): TestRespon
 beforeEach(function (): void {
     config(['chatwoot.webhook_secret' => 'test-secret', 'chatwoot.verify_signature' => true]);
     Queue::fake();
+    Stage::create(['name' => 'Nueva', 'position' => 1]);
 });
 
 // ---------------------------------------------------------------------------
@@ -201,6 +203,24 @@ it('job calls handoff when category is agente', function (): void {
     ])->handle(app(GeminiService::class), app(ChatwootApiService::class));
 
     expect(BotConversation::where('chatwoot_conversation_id', 102)->value('state'))->toBe('handoff');
+});
+
+it('job sends gemini response and flow button when category is informacion', function (): void {
+    $gemini = Mockery::mock(GeminiService::class);
+    $gemini->shouldReceive('classify')->once()->andReturn(['categoria' => 'informacion', 'mensaje' => 'Los planes empiezan desde Q300 al mes.']);
+    app()->instance(GeminiService::class, $gemini);
+
+    $chatwoot = Mockery::mock(ChatwootApiService::class);
+    $chatwoot->shouldReceive('send')->once();
+    $chatwoot->shouldReceive('sendFlowButton')->once();
+    app()->instance(ChatwootApiService::class, $chatwoot);
+
+    app(ProcessChatwootMessageJob::class, [
+        'chatwootConvId' => 104,
+        'text' => '¿Cuánto cuesta?',
+        'phone' => '+502',
+        'name' => 'Carlos',
+    ])->handle(app(GeminiService::class), app(ChatwootApiService::class));
 });
 
 it('job saves bot message to database', function (): void {

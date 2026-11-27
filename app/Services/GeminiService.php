@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Question;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -32,7 +33,7 @@ Debes clasificar cada mensaje en UNA de estas categorías y responder según las
    "¡Hola, {nombre}! Qué gusto saludarte. Ayudamos a que los negocios respondan en segundos por WhatsApp con un agente de IA. Si quieres verlo funcionando con tu negocio, agenda aquí una demo de 30 minutos con un ingeniero de PWG. Aquí puedes encontrar más beneficios y ver cómo funciona: whatsapp.paginawebguatemala.com"
 
 2. informacion — El usuario pregunta sobre la IA Conversacional, el chatbot, funciones, precios, implementación, casos de uso o cualquier tema sobre los servicios de PWG.
-   Respuesta: Frase breve y amable confirmando que con gusto le compartes más información. No incluyas los detalles, el sistema los enviará automáticamente.
+   Respuesta: Responde directamente usando las PREGUNTAS FRECUENTES que tienes al final de este prompt. Máximo 2-3 líneas, sin markdown. Si la pregunta no está cubierta, responde brevemente con lo que sabes del servicio.
 
 3. agendar — El usuario quiere agendar una cita, demo, reunión o consultoría.
    Respuesta: Responde con "con gusto" o "perfecto" y dile que toque el botón para elegir fecha y hora.
@@ -86,7 +87,7 @@ PROMPT;
 
         $body = [
             'system_instruction' => [
-                'parts' => [['text' => self::SYSTEM_PROMPT]],
+                'parts' => [['text' => $this->buildSystemPrompt()]],
             ],
             'contents' => [
                 [
@@ -146,6 +147,21 @@ PROMPT;
             'categoria' => $decoded['categoria'],
             'mensaje' => $decoded['mensaje'],
         ];
+    }
+
+    private function buildSystemPrompt(): string
+    {
+        $questions = Question::all(['question', 'answer']);
+
+        if ($questions->isEmpty()) {
+            return self::SYSTEM_PROMPT;
+        }
+
+        $qaBlock = $questions
+            ->map(fn (Question $q) => "P: {$q->question}\nR: {$q->answer}")
+            ->implode("\n\n");
+
+        return self::SYSTEM_PROMPT."\n\nPREGUNTAS FRECUENTES:\n".$qaBlock;
     }
 
     private function fallback(): array
