@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\Appointment;
 use App\Models\BotConversation;
+use App\Models\Lead;
 use App\Services\CalendarService;
 use App\Services\ChatwootApiService;
 use Carbon\Carbon;
@@ -30,12 +31,14 @@ class ProcessFlowSubmissionJob implements ShouldQueue
         $appointment = Appointment::create([
             'chatwoot_conversation_id' => $this->chatwootConvId,
             'phone' => $this->phone,
-            'name' => $this->name,
+            'name' => $this->responseJson['nombre'] ?? $this->name,
             'company' => $this->responseJson['empresa'] ?? null,
             'email' => $this->responseJson['correo'] ?? null,
             'notes' => $this->responseJson['mensajes'].' mensajes al día' ?? null,
             'scheduled_at' => $scheduledAt,
         ]);
+
+        $this->updateLead($appointment);
 
         $eventLink = $this->createCalendarEvent($calendar, $appointment);
 
@@ -49,6 +52,25 @@ class ProcessFlowSubmissionJob implements ShouldQueue
 
         BotConversation::where('chatwoot_conversation_id', $this->chatwootConvId)
             ->update(['state' => 'handoff']);
+    }
+
+    private function updateLead(Appointment $appointment): void
+    {
+        $conv = BotConversation::where('chatwoot_conversation_id', $this->chatwootConvId)->first();
+
+        if (! $conv) {
+            return;
+        }
+
+        $consent = $this->responseJson['acepta_mensajes'] ?? null;
+
+        Lead::where('conversation_id', $conv->id)->update([
+            'name' => $this->responseJson['nombre'] ?? null ?: null,
+            'company' => $appointment->company,
+            'email' => $appointment->email,
+            'consent' => is_bool($consent) ? $consent : ($consent === 'true'),
+            'appointment_id' => $appointment->id,
+        ]);
     }
 
     private function createCalendarEvent(CalendarService $calendar, Appointment $appointment): ?string

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Contracts\DisponibilidadServiceContract;
 use App\Http\Controllers\Controller;
+use App\Models\BotConversation;
 use App\Services\FlowCrypto;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -11,6 +12,13 @@ use Illuminate\Support\Facades\Log;
 
 class WhatsAppFlowController extends Controller
 {
+    private const OPCIONES_MENSAJES = [
+        ['id' => '1', 'title' => 'Menos de 50'],
+        ['id' => '2', 'title' => 'Entre 50 a 200'],
+        ['id' => '3', 'title' => 'Más de 200'],
+        ['id' => '4', 'title' => 'No estoy seguro'],
+    ];
+
     public function __construct(
         private readonly FlowCrypto $crypto,
         private readonly DisponibilidadServiceContract $disponibilidad,
@@ -96,7 +104,7 @@ class WhatsAppFlowController extends Controller
 
         return match ($action) {
             'ping' => $this->handlePing(),
-            'INIT' => $this->handleInit(),
+            'INIT' => $this->handleInit($flowToken),
             'data_exchange' => $this->handleDataExchange($data),
             'BACK' => $this->handleBack($screen, $data),
             default => $this->handleUnknown($screen),
@@ -108,9 +116,26 @@ class WhatsAppFlowController extends Controller
         return ['data' => ['status' => 'active']];
     }
 
-    private function handleInit(): array
+    private function handleInit(string $flowToken): array
     {
-        return ['screen' => 'DATOS_EMPRESA', 'data' => (object) []];
+        return [
+            'screen' => 'DATOS_EMPRESA',
+            'data' => [
+                'nombre_inicial' => $this->resolveNombreFromToken($flowToken),
+                'opciones_mensajes' => self::OPCIONES_MENSAJES,
+            ],
+        ];
+    }
+
+    private function resolveNombreFromToken(string $flowToken): string
+    {
+        if (! str_starts_with($flowToken, 'conv_')) {
+            return '';
+        }
+
+        $convId = (int) substr($flowToken, 5);
+
+        return BotConversation::where('chatwoot_conversation_id', $convId)->value('name') ?? '';
     }
 
     /** @param array<string, mixed> $data */
