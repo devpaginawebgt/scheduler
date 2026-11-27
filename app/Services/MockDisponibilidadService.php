@@ -7,31 +7,57 @@ use Carbon\CarbonImmutable;
 
 class MockDisponibilidadService implements DisponibilidadServiceContract
 {
-    /** Business hours: 09:00–18:00, lunch break 13:00–14:00, 60-min slots, Mon–Fri. */
-    private const SLOT_HOURS = [8, 9, 10, 11, 12, 14, 15, 16, 17];
+    /** Available window: 11:00–15:00, 30-min slots, Mon–Fri. */
+    private const SLOT_START_HOUR = 11;
 
-    /** Deterministic "occupied" slots: (weekday 1=Mon–5=Fri) => [hour, ...] */
+    private const SLOT_END_HOUR = 15;
+
+    private const SLOT_DURATION_MINUTES = 30;
+
+    private const AVAILABLE_DAYS_NEEDED = 4;
+
+    /** Deterministic busy start times per weekday (1=Mon–5=Fri). */
     private const MOCK_BUSY = [
-        1 => [10, 15],
-        2 => [9, 14],
-        3 => [11, 16],
-        4 => [9, 12, 17],
-        5 => [10, 14],
+        1 => ['11:00', '12:30'],
+        2 => ['11:30', '14:00'],
+        3 => ['12:00', '13:30'],
+        4 => ['11:00', '12:00', '14:30'],
+        5 => ['11:00', '13:00'],
     ];
-
-    private const WINDOW_DAYS = 20;
 
     public function rango(): array
     {
         $tz = config('whatsapp.flow_timezone', 'America/Guatemala');
         $today = CarbonImmutable::now($tz);
-        $minFecha = $this->nextBusinessDay($today);
-        $maxFecha = $today->addDays(self::WINDOW_DAYS);
+        $searchStart = $this->nextBusinessDay($today);
+
+        $availableDays = [];
+        $cursor = $searchStart;
+
+        while (count($availableDays) < self::AVAILABLE_DAYS_NEEDED) {
+            if ($this->isBusinessDay($cursor) && ! empty($this->horas($cursor->toDateString()))) {
+                $availableDays[] = $cursor->toDateString();
+            }
+            $cursor = $cursor->addDay();
+        }
+
+        $minDate = CarbonImmutable::createFromFormat('Y-m-d', $availableDays[0], $tz);
+        $maxDate = CarbonImmutable::createFromFormat('Y-m-d', end($availableDays), $tz);
+
+        $blockedBetween = [];
+        $cursor = $minDate;
+
+        while ($cursor->lte($maxDate)) {
+            if ($cursor->isWeekday() && ! in_array($cursor->toDateString(), $availableDays, true)) {
+                $blockedBetween[] = $cursor->toDateString();
+            }
+            $cursor = $cursor->addDay();
+        }
 
         return [
-            'min_fecha' => $minFecha->toDateString(),
-            'max_fecha' => $maxFecha->toDateString(),
-            'fechas_bloqueadas' => $this->blockedDates($minFecha, $maxFecha),
+            'min_fecha' => $minDate->toDateString(),
+            'max_fecha' => $maxDate->toDateString(),
+            'fechas_bloqueadas' => $blockedBetween,
         ];
     }
 
@@ -44,20 +70,21 @@ class MockDisponibilidadService implements DisponibilidadServiceContract
             return [];
         }
 
-        $weekday = (int) $date->dayOfWeekIso; // 1=Mon … 5=Fri
+        $weekday = (int) $date->dayOfWeekIso;
         $busy = self::MOCK_BUSY[$weekday] ?? [];
 
         $slots = [];
-        foreach (self::SLOT_HOURS as $hour) {
-            if (in_array($hour, $busy, true)) {
-                continue;
-            }
+        $slotStart = $date->setTime(self::SLOT_START_HOUR, 0);
+        $slotEndBound = $date->setTime(self::SLOT_END_HOUR, 0);
 
-            $dt = $date->setTime($hour, 0);
-            $slots[] = [
-                'id' => $dt->format('Y-m-d\TH:i'),
-                'title' => $this->formatHour($dt),
-            ];
+        while ($slotStart->lt($slotEndBound)) {
+            if (! in_array($slotStart->format('H:i'), $busy, true)) {
+                $slots[] = [
+                    'id' => $slotStart->format('Y-m-d\TH:i'),
+                    'title' => $this->formatHour($slotStart),
+                ];
+            }
+            $slotStart = $slotStart->addMinutes(self::SLOT_DURATION_MINUTES);
         }
 
         return $slots;
@@ -78,28 +105,8 @@ class MockDisponibilidadService implements DisponibilidadServiceContract
         return $date->isWeekday();
     }
 
-    /** @return list<string> */
-    private function blockedDates(CarbonImmutable $from, CarbonImmutable $to): array
-    {
-        $blocked = [];
-        $cursor = $from->copy();
-
-        while ($cursor->lte($to)) {
-            if (! $this->isBusinessDay($cursor) || empty($this->horas($cursor->toDateString()))) {
-                // Only include dates inside the window that are business days with no slots
-                if ($this->isBusinessDay($cursor)) {
-                    $blocked[] = $cursor->toDateString();
-                }
-            }
-            $cursor = $cursor->addDay();
-        }
-
-        return $blocked;
-    }
-
     private function formatHour(CarbonImmutable $dt): string
     {
-        // Locale-aware 12-hour format in Spanish: "10:00 a. m." / "3:00 p. m."
         $hour = (int) $dt->format('g');
         $minutes = $dt->format('i');
         $ampm = $dt->format('A') === 'AM' ? 'a. m.' : 'p. m.';

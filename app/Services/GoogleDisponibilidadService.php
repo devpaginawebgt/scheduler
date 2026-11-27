@@ -10,10 +10,16 @@ use Illuminate\Support\Collection;
 
 class GoogleDisponibilidadService implements DisponibilidadServiceContract
 {
-    /** Business hours: 08:00–18:00, lunch break 13:00–14:00, 60-min slots, Mon–Fri. */
-    private const SLOT_HOURS = [8, 9, 10, 11, 12, 14, 15, 16, 17];
+    /** Available window: 11:00–15:00, 30-min slots, Mon–Fri. */
+    private const SLOT_START_HOUR = 11;
 
-    private const WINDOW_DAYS = 20;
+    private const SLOT_END_HOUR = 15;
+
+    private const SLOT_DURATION_MINUTES = 30;
+
+    private const AVAILABLE_DAYS_NEEDED = 4;
+
+    private const MAX_SEARCH_DAYS = 60;
 
     public function __construct(
         private readonly CalendarService $calendar,
@@ -23,50 +29,75 @@ class GoogleDisponibilidadService implements DisponibilidadServiceContract
     {
         $tz = config('whatsapp.flow_timezone', 'America/Guatemala');
         $today = CarbonImmutable::now($tz);
-        $minDate = $this->nextBusinessDay($today);
-        $maxDate = $today->addDays(self::WINDOW_DAYS);
+        $searchStart = $this->nextBusinessDay($today);
+        $searchEnd = $today->addDays(self::MAX_SEARCH_DAYS);
 
-        // Source 1: DB blocked dates
+        // DB blocked dates within the search window
         $dbBlocked = BlockedDate::whereBetween('date', [
-            $minDate->toDateString(),
-            $maxDate->toDateString(),
+            $searchStart->toDateString(),
+            $searchEnd->toDateString(),
         ])->pluck('date')->map(fn ($d) => (string) $d)->all();
 
-        // Source 2: All-day calendar events
+        // All-day calendar events
         $calendarBlocked = $this->calendar
             ->getEvents(
-                Carbon::parse($minDate->toDateString(), $tz),
-                Carbon::parse($maxDate->toDateString(), $tz),
+                Carbon::parse($searchStart->toDateString(), $tz),
+                Carbon::parse($searchEnd->toDateString(), $tz),
             )
             ->filter(fn (array $event) => $event['all_day'] === true)
             ->map(fn (array $event) => Carbon::parse($event['start'])->toDateString())
             ->values()
             ->all();
 
-        // Source 3: Fully-booked days — single FreeBusy call for the whole window
+        $hardBlocked = [...$dbBlocked, ...$calendarBlocked];
+
+        // Single FreeBusy call for the full search window
         $windowBusySlots = $this->calendar->getBusySlots(
-            Carbon::parse($minDate->toDateString(), $tz)->startOfDay(),
-            Carbon::parse($maxDate->toDateString(), $tz)->endOfDay(),
+            Carbon::parse($searchStart->toDateString(), $tz)->startOfDay(),
+            Carbon::parse($searchEnd->toDateString(), $tz)->endOfDay(),
         );
 
-        $fullyBookedDates = [];
-        $cursor = $minDate;
+        // Find the next AVAILABLE_DAYS_NEEDED weekdays that have at least one open slot
+        $availableDays = [];
+        $cursor = $searchStart;
 
-        while ($cursor->lte($maxDate)) {
+        while ($cursor->lte($searchEnd) && count($availableDays) < self::AVAILABLE_DAYS_NEEDED) {
             if ($cursor->isWeekday()) {
                 $dateStr = $cursor->toDateString();
 
-                if (! in_array($dateStr, $dbBlocked, true) && ! in_array($dateStr, $calendarBlocked, true)) {
-                    if (empty($this->computeSlots($cursor, $windowBusySlots))) {
-                        $fullyBookedDates[] = $dateStr;
-                    }
+                if (! in_array($dateStr, $hardBlocked, true) && ! empty($this->computeSlots($cursor, $windowBusySlots))) {
+                    $availableDays[] = $dateStr;
                 }
             }
 
             $cursor = $cursor->addDay();
         }
 
-        $blockedDates = collect([...$dbBlocked, ...$calendarBlocked, ...$fullyBookedDates])
+        if (empty($availableDays)) {
+            return [
+                'min_fecha' => $searchStart->toDateString(),
+                'max_fecha' => $searchStart->toDateString(),
+                'fechas_bloqueadas' => [$searchStart->toDateString()],
+            ];
+        }
+
+        $minDate = CarbonImmutable::createFromFormat('Y-m-d', $availableDays[0], $tz);
+        $maxDate = CarbonImmutable::createFromFormat('Y-m-d', end($availableDays), $tz);
+
+        // Block weekdays within the window that did not make it into availableDays
+        $blockedBetween = [];
+        $cursor = $minDate;
+
+        while ($cursor->lte($maxDate)) {
+            $dateStr = $cursor->toDateString();
+            if ($cursor->isWeekday() && ! in_array($dateStr, $availableDays, true)) {
+                $blockedBetween[] = $dateStr;
+            }
+            $cursor = $cursor->addDay();
+        }
+
+        $allBlocked = collect([...$hardBlocked, ...$blockedBetween])
+            ->filter(fn (string $d) => $d >= $minDate->toDateString() && $d <= $maxDate->toDateString())
             ->unique()
             ->sort()
             ->values()
@@ -75,7 +106,7 @@ class GoogleDisponibilidadService implements DisponibilidadServiceContract
         return [
             'min_fecha' => $minDate->toDateString(),
             'max_fecha' => $maxDate->toDateString(),
-            'fechas_bloqueadas' => $blockedDates,
+            'fechas_bloqueadas' => $allBlocked,
         ];
     }
 
@@ -106,18 +137,20 @@ class GoogleDisponibilidadService implements DisponibilidadServiceContract
         $tz = config('whatsapp.flow_timezone', 'America/Guatemala');
         $slots = [];
 
-        foreach (self::SLOT_HOURS as $hour) {
-            $slotStart = $date->setTime($hour, 0)->setTimezone($tz);
-            $slotEnd = $slotStart->addHour();
+        $slotStart = $date->setTime(self::SLOT_START_HOUR, 0)->setTimezone($tz);
+        $slotEndBound = $date->setTime(self::SLOT_END_HOUR, 0)->setTimezone($tz);
 
-            if ($this->slotOverlapsBusy($slotStart, $slotEnd, $busySlots)) {
-                continue;
+        while ($slotStart->lt($slotEndBound)) {
+            $slotEnd = $slotStart->addMinutes(self::SLOT_DURATION_MINUTES);
+
+            if (! $this->slotOverlapsBusy($slotStart, $slotEnd, $busySlots)) {
+                $slots[] = [
+                    'id' => $slotStart->format('Y-m-d\TH:i'),
+                    'title' => $this->formatHour($slotStart),
+                ];
             }
 
-            $slots[] = [
-                'id' => $slotStart->format('Y-m-d\TH:i'),
-                'title' => $this->formatHour($slotStart),
-            ];
+            $slotStart = $slotEnd;
         }
 
         return $slots;

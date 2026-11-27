@@ -38,26 +38,19 @@ beforeEach(function (): void {
 // rango()
 // ---------------------------------------------------------------------------
 
-it('rango() returns correct window boundaries', function (): void {
+it('rango() returns the next 4 available weekdays as window boundaries', function (): void {
     $this->calendarMock->shouldReceive('getEvents')->once()->andReturn(collect());
     $this->calendarMock->shouldReceive('getBusySlots')->once()->andReturn(collect());
 
     $result = $this->service->rango();
 
-    $tz = config('whatsapp.flow_timezone', 'America/Guatemala');
-    $today = CarbonImmutable::now($tz);
-    $expectedMin = $today->addDay();
-    while (! $expectedMin->isWeekday()) {
-        $expectedMin = $expectedMin->addDay();
-    }
-
-    expect($result['min_fecha'])->toBe($expectedMin->toDateString())
-        ->and($result['max_fecha'])->toBe($today->addDays(20)->toDateString())
-        ->and($result)->toHaveKey('fechas_bloqueadas');
+    expect($result['min_fecha'])->toBe(nextWeekday(1))
+        ->and($result['max_fecha'])->toBe(nextWeekday(4))
+        ->and($result['fechas_bloqueadas'])->toBe([]);
 });
 
 it('rango() includes DB-blocked date in fechas_bloqueadas', function (): void {
-    $blockedDate = nextWeekday(1);
+    $blockedDate = nextWeekday(3); // mid-range so it falls between available days 1, 2, 4, 5
     BlockedDate::create(['date' => $blockedDate, 'reason' => 'Public holiday']);
 
     $this->calendarMock->shouldReceive('getEvents')->once()->andReturn(collect());
@@ -141,13 +134,17 @@ it('horas() filters out slots overlapping busy periods', function (): void {
 
     $ids = array_column($this->service->horas($fecha), 'id');
 
+    // 10:00 is outside the available window (starts at 11:00)
     expect($ids)->not->toContain($fecha.'T10:00')
+        // 14:00 and 14:30 overlap with the 14:00–15:00 busy period
         ->and($ids)->not->toContain($fecha.'T14:00')
-        ->and($ids)->toContain($fecha.'T08:00')
-        ->and($ids)->toContain($fecha.'T09:00');
+        ->and($ids)->not->toContain($fecha.'T14:30')
+        // 11:00 is free — the busy period ends at 11:00 (non-overlapping boundary)
+        ->and($ids)->toContain($fecha.'T11:00')
+        ->and($ids)->toContain($fecha.'T12:00');
 });
 
-it('horas() returns all 9 slots for a fully free day', function (): void {
+it('horas() returns all 8 slots for a fully free day', function (): void {
     $fecha = nextWeekday(1);
 
     $this->calendarMock->shouldReceive('getBusySlots')->once()->andReturn(collect());
@@ -155,9 +152,9 @@ it('horas() returns all 9 slots for a fully free day', function (): void {
     $result = $this->service->horas($fecha);
     $ids = array_column($result, 'id');
 
-    expect($result)->toHaveCount(9);
+    expect($result)->toHaveCount(8);
 
-    foreach ([8, 9, 10, 11, 12, 14, 15, 16, 17] as $hour) {
-        expect($ids)->toContain($fecha.'T'.str_pad((string) $hour, 2, '0', STR_PAD_LEFT).':00');
+    foreach (['11:00', '11:30', '12:00', '12:30', '13:00', '13:30', '14:00', '14:30'] as $time) {
+        expect($ids)->toContain($fecha.'T'.$time);
     }
 });
