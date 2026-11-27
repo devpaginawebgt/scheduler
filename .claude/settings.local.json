@@ -2,7 +2,8 @@
   "permissions": {
     "allow": [
       "Bash(vendor/bin/pint --dirty --format agent)",
-      "Bash(findstr /i \"login\\\\|register\\\\|dashboard\\\\|redirect\")"
+      "Bash(findstr /i \"login\\\\|register\\\\|dashboard\\\\|redirect\")",
+      "Bash(node -e \"console.log\\(require\\('./node_modules/tailwindcss/package.json'\\).version\\)\")"
     ]
   }
 }

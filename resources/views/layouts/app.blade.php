@@ -9,7 +9,7 @@
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.bunny.net/css?family=outfit:400,500,600&display=swap" rel="stylesheet" />
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -20,14 +20,14 @@
 
             @isset($header)
                 <header class="bg-white shadow">
-                    <div class="max-w-360 mx-auto py-4 px-6">
+                    <div class="max-w-400 mx-auto py-4 px-6">
                         {{ $header }}
                     </div>
                 </header>
             @endisset
 
             <main class="flex-1">
-                <div class="w-full 2xl:max-w-100 mx-auto">
+                <div class="w-full 2xl:max-w-400 mx-auto">
                     {{ $slot }}
                 </div>
             </main>

@@ -1,5 +1,5 @@
 <nav x-data="{ open: false }" class="bg-white border-b border-gray-100">
-    <div class="2xl:max-w-7xl mx-auto px-6">
+    <div class="2xl:max-w-400 mx-auto px-6">
         <div class="flex justify-between h-14">
 
             {{-- Logo + links --}}
