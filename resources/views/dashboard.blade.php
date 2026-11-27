@@ -14,7 +14,7 @@
                 {{-- Cards --}}
                 <div class="flex flex-col gap-2.5">
                     @foreach ($stage->leads as $lead)
-                        <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100">
+                        <div class="group relative bg-white rounded-xl p-4 shadow-sm border border-gray-100">
                             <p class="text-sm font-medium text-gray-900 truncate">
                                 {{ $lead->name ?? $lead->whatsapp_name }}
                             </p>
@@ -24,6 +24,17 @@
                             <p class="text-xs text-gray-400 mt-2">
                                 {{ $lead->created_at->diffForHumans() }}
                             </p>
+
+                            @if ($stage->name === 'Demo')
+                                <div class="absolute bottom-3 right-3 flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <button class="flex items-center justify-center w-7 h-7 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white transition-colors">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                    </button>
+                                    <button class="flex items-center justify-center w-7 h-7 rounded-full bg-red-500 hover:bg-red-600 text-white transition-colors">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                                    </button>
+                                </div>
+                            @endif
                         </div>
                     @endforeach
                 </div>
