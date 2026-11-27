@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(vendor/bin/pint --dirty --format agent)",
+      "Bash(findstr /i \"login\\\\|register\\\\|dashboard\\\\|redirect\")"
+    ]
+  }
+}

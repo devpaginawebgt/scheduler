@@ -1,12 +1,17 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Models\Stage;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login');
 
 Route::get('/dashboard', function () {
-    return view('dashboard');
+    $stages = Stage::with(['leads' => fn ($q) => $q->orderByDesc('created_at')])
+        ->orderBy('position')
+        ->get();
+
+    return view('dashboard', compact('stages'));
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
