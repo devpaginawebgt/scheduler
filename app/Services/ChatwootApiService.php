@@ -66,8 +66,6 @@ class ChatwootApiService
                             'flow_token' => 'conv_'.$chatwootConvId,
                             'flow_id' => $flowId,
                             'flow_cta' => 'Agendar demo',
-                            'flow_action' => 'navigate',
-                            'flow_action_payload' => ['screen' => 'DATOS_EMPRESA'],
                         ],
                     ],
                 ],
