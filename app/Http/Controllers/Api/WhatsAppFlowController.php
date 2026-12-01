@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Contracts\DisponibilidadServiceContract;
 use App\Http\Controllers\Controller;
 use App\Models\BotConversation;
+use App\Services\ChatwootApiService;
 use App\Services\FlowCrypto;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -22,6 +23,7 @@ class WhatsAppFlowController extends Controller
     public function __construct(
         private readonly FlowCrypto $crypto,
         private readonly DisponibilidadServiceContract $disponibilidad,
+        private readonly ChatwootApiService $chatwoot,
     ) {}
 
     public function handle(Request $request): Response
@@ -99,6 +101,8 @@ class WhatsAppFlowController extends Controller
                 'error' => $data['error'],
             ]);
 
+            $this->sendFlowAbandoned($flowToken);
+
             return ['data' => ['acknowledged' => true]];
         }
 
@@ -109,6 +113,30 @@ class WhatsAppFlowController extends Controller
             'BACK' => $this->handleBack($screen, $data),
             default => $this->handleUnknown($screen),
         };
+    }
+
+    private const FLOW_ABANDONED_MESSAGES = [
+        '¿Tienes alguna duda o no encontraste tu horario? Estamos para ayudarte.',
+        '¿Algo no quedó claro? Con gusto te ayudamos a encontrar el mejor horario.',
+        '¿Tuviste algún inconveniente al agendar la demo? Dinos y te ayudamos sin pena.',
+    ];
+
+    private function sendFlowAbandoned(string $flowToken): void
+    {
+        if (! str_starts_with($flowToken, 'conv_')) {
+            return;
+        }
+
+        $convId = (int) substr($flowToken, 5);
+        $conv = BotConversation::where('chatwoot_conversation_id', $convId)->first();
+
+        if (! $conv?->phone) {
+            return;
+        }
+
+        $message = self::FLOW_ABANDONED_MESSAGES[array_rand(self::FLOW_ABANDONED_MESSAGES)];
+
+        $this->chatwoot->sendFlowButton($convId, $conv->phone, $message);
     }
 
     private function handlePing(): array
