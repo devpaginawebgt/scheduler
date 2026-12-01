@@ -191,7 +191,7 @@ it('job calls handoff when category is agente', function (): void {
     app()->instance(GeminiService::class, $gemini);
 
     $chatwoot = Mockery::mock(ChatwootApiService::class);
-    $chatwoot->shouldReceive('send')->once();
+    $chatwoot->shouldReceive('sendFlowButton')->once();
     $chatwoot->shouldReceive('handoff')->once();
     app()->instance(ChatwootApiService::class, $chatwoot);
 

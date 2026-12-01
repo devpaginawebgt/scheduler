@@ -104,7 +104,8 @@ class ProcessChatwootMessageJob implements ShouldQueue
         $savedText = $mensaje;
 
         if ($categoria === 'agente') {
-            $chatwoot->send($this->chatwootConvId, $mensaje);
+            $body = "{$mensaje}. {$this->handoffSuffix()}";
+            $chatwoot->sendFlowButton($this->chatwootConvId, $this->phone, $body);
             $chatwoot->handoff($this->chatwootConvId);
             $conversation->update(['state' => 'handoff']);
         } else {
@@ -117,6 +118,17 @@ class ProcessChatwootMessageJob implements ShouldQueue
             'text' => $savedText,
             'category' => $categoria,
         ]);
+    }
+
+    private function handoffSuffix(): string
+    {
+        $hour = now()->hour;
+
+        if ($hour >= 8 && $hour < 17) {
+            return 'Un agente te responde en unos minutos. Mientras tanto, si quieres, deja agendada tu demo.';
+        }
+
+        return 'Nuestro equipo te escribe mañana a primera hora. Mientras tanto, ¿quieres dejar agendada tu demo?';
     }
 
     private function firstNameOnly(string $name): string
