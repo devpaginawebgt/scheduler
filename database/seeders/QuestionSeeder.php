@@ -12,8 +12,16 @@ class QuestionSeeder extends Seeder
         $questions = [
             [
                 'question' => '¿Cuánto cuesta?',
-                'answer' => 'Los planes empiezan desde Q300 al mes + IVA por 1,000 mensajes. Por mensaje sale más económico que otros agentes de IA para WhatsApp: entre 3 y 3.75 centavos de dólar, y cuentas con soporte regional y capacitación virtual. La demo no tiene costo: ahí el ingeniero revisa cuántos mensajes recibes y te dice qué plan te conviene. ¿La agendamos? + botón Agendar demo. (Si el prospecto pide más detalle, el agente da los otros combos: 5,000 mensajes Q1,400 y 10,000 mensajes Q2,400, + IVA; y si pregunta por la configuración: el trabajo del ingeniero se cobra por hora, Q150 + IVA, y en la demo se define cuántas horas necesita su caso.) (El agente no nombra a Meta por iniciativa propia. Si el prospecto pregunta directo por el agente de IA de Meta, responde con honestidad: según nuestros cálculos ese sale alrededor de 4 a 5 centavos de dólar por mensaje, porque cobra por uso de IA, y en la demo se lo mostramos con detalle.)',
+                'answer' => 'Los planes empiezan desde Q300 al mes + IVA por 1,000 mensajes. También tenemos combos de 5,000 mensajes (Q1,400 + IVA) y 10,000 mensajes (Q2,400 + IVA). Por mensaje sale entre 3 y 3.75 centavos de dólar, e incluye soporte regional y capacitación virtual. La demo no tiene costo: ahí el ingeniero revisa cuántos mensajes recibes y te dice qué plan te conviene.',
             ],
+            [
+                'question' => '¿Cuál es el precio por la configuración del servicio?',
+                'answer' => 'El trabajo del ingeniero se cobra por hora, Q150 + IVA. En la demo analizamos tu caso y te decimos cuántas horas necesita tu implementación.',
+            ],
+            // [
+            //     'question' => '¿Cómo se compara con el agente de IA de Meta?',
+            //     'answer' => 'Según nuestros cálculos, el agente de IA de Meta sale alrededor de 4 a 5 centavos de dólar por mensaje porque cobra por uso de IA. PWG Responde sale entre 3 y 3.75 centavos, con soporte regional incluido. En la demo te mostramos la comparación con detalle.',
+            // ],
             [
                 'question' => '¿Cómo funciona?',
                 'answer' => 'Un agente de IA responde a tus clientes en segundos, las 24 horas, y cuando alguien pide una persona pasa la conversación a tu equipo. También puede agendar citas sin salir de WhatsApp.',
