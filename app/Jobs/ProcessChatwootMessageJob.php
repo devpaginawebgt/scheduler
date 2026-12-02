@@ -57,7 +57,9 @@ class ProcessChatwootMessageJob implements ShouldQueue
 
         if (mb_strlen($this->text) > self::MAX_MSG_LEN) {
             $chatwoot->send($this->chatwootConvId, 'Para continuar ayudándote con tu solicitud, te pondré en contacto con uno de nuestros agentes.');
-            $chatwoot->send($this->chatwootConvId, $this->buildHandoffNote($conversation), private: true);
+            $handoffNote = $this->buildHandoffNote($conversation);
+            $chatwoot->send($this->chatwootConvId, $handoffNote, private: true);
+            BotMessage::create(['bot_conversation_id' => $conversation->id, 'role' => 'bot', 'text' => $handoffNote, 'category' => 'private']);
             $chatwoot->handoff($this->chatwootConvId, 'Mensaje demasiado largo');
             $conversation->update(['state' => 'handoff']);
 
@@ -68,7 +70,9 @@ class ProcessChatwootMessageJob implements ShouldQueue
 
         if ($botMsgCount >= self::MAX_BOT_MSGS) {
             $chatwoot->send($this->chatwootConvId, 'Para dar seguimiento a tu solicitud, te comunicaré con uno de nuestros agentes.');
-            $chatwoot->send($this->chatwootConvId, $this->buildHandoffNote($conversation), private: true);
+            $handoffNote = $this->buildHandoffNote($conversation);
+            $chatwoot->send($this->chatwootConvId, $handoffNote, private: true);
+            BotMessage::create(['bot_conversation_id' => $conversation->id, 'role' => 'bot', 'text' => $handoffNote, 'category' => 'private']);
             $chatwoot->handoff($this->chatwootConvId, 'Límite de mensajes alcanzado');
             $conversation->update(['state' => 'handoff']);
 
@@ -132,7 +136,9 @@ class ProcessChatwootMessageJob implements ShouldQueue
             } else {
                 $chatwoot->sendFlowButton($this->chatwootConvId, $this->phone, $body);
             }
-            $chatwoot->send($this->chatwootConvId, $this->buildHandoffNote($conversation), private: true);
+            $handoffNote = $this->buildHandoffNote($conversation);
+            $chatwoot->send($this->chatwootConvId, $handoffNote, private: true);
+            BotMessage::create(['bot_conversation_id' => $conversation->id, 'role' => 'bot', 'text' => $handoffNote, 'category' => 'private']);
             $chatwoot->handoff($this->chatwootConvId);
             $conversation->update(['state' => 'handoff']);
         } elseif ($categoria === 'desuscribirse') {
@@ -228,6 +234,9 @@ class ProcessChatwootMessageJob implements ShouldQueue
         }
         if ($appointment->company) {
             $lines[] = "Empresa: {$appointment->company}";
+        }
+        if ($appointment->notes) {
+            $lines[] = "Mensajes: {$appointment->notes}";
         }
         if ($appointment->email) {
             $lines[] = "Correo: {$appointment->email}";

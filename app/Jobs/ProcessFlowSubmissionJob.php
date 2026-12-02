@@ -17,6 +17,13 @@ class ProcessFlowSubmissionJob implements ShouldQueue
 {
     use Queueable;
 
+    private const MENSAJES_LABELS = [
+        '1' => 'Menos de 50',
+        '2' => 'Entre 50 a 200',
+        '3' => 'Más de 200',
+        '4' => 'No estoy seguro',
+    ];
+
     public function __construct(
         private readonly int $chatwootConvId,
         private readonly string $phone,
@@ -34,7 +41,7 @@ class ProcessFlowSubmissionJob implements ShouldQueue
             'name' => $this->responseJson['nombre'] ?? $this->name,
             'company' => $this->responseJson['empresa'] ?? null,
             'email' => $this->responseJson['correo'] ?? null,
-            'notes' => $this->responseJson['mensajes'].' mensajes al día' ?? null,
+            'notes' => self::MENSAJES_LABELS[$this->responseJson['mensajes'] ?? ''] ?? null,
             'scheduled_at' => $scheduledAt,
         ]);
 
