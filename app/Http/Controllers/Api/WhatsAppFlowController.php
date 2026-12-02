@@ -146,24 +146,27 @@ class WhatsAppFlowController extends Controller
 
     private function handleInit(string $flowToken): array
     {
+        $conv = $this->resolveConversationFromToken($flowToken);
+
         return [
             'screen' => 'DATOS_EMPRESA',
             'data' => [
-                'nombre_inicial' => $this->resolveNombreFromToken($flowToken),
+                'nombre_inicial' => $conv?->name ?? '',
+                'acepta_mensajes' => (bool) $conv?->messaging_consent,
                 'opciones_mensajes' => self::OPCIONES_MENSAJES,
             ],
         ];
     }
 
-    private function resolveNombreFromToken(string $flowToken): string
+    private function resolveConversationFromToken(string $flowToken): ?BotConversation
     {
         if (! str_starts_with($flowToken, 'conv_')) {
-            return '';
+            return null;
         }
 
         $convId = (int) substr($flowToken, 5);
 
-        return BotConversation::where('chatwoot_conversation_id', $convId)->value('name') ?? '';
+        return BotConversation::where('chatwoot_conversation_id', $convId)->first();
     }
 
     /** @param array<string, mixed> $data */

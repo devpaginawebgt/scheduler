@@ -47,11 +47,6 @@ class ProcessFlowSubmissionJob implements ShouldQueue
             $appointment->email,
             $eventLink,
         ));
-
-        $chatwoot->handoff($this->chatwootConvId, 'Appointment booked via Flow');
-
-        BotConversation::where('chatwoot_conversation_id', $this->chatwootConvId)
-            ->update(['state' => 'handoff']);
     }
 
     private function updateLead(Appointment $appointment): void
@@ -63,14 +58,21 @@ class ProcessFlowSubmissionJob implements ShouldQueue
         }
 
         $consent = $this->responseJson['acepta_mensajes'] ?? null;
+        $consentBool = is_bool($consent) ? $consent : ($consent === 'true');
 
         Lead::where('conversation_id', $conv->id)->update([
             'name' => $this->responseJson['nombre'] ?? null ?: null,
             'company' => $appointment->company,
             'email' => $appointment->email,
-            'consent' => is_bool($consent) ? $consent : ($consent === 'true'),
             'appointment_id' => $appointment->id,
         ]);
+
+        if ($consentBool) {
+            $conv->update([
+                'messaging_consent' => true,
+                'messaging_consent_at' => now(),
+            ]);
+        }
     }
 
     private function createCalendarEvent(CalendarService $calendar, Appointment $appointment): ?string
@@ -95,7 +97,12 @@ class ProcessFlowSubmissionJob implements ShouldQueue
                 'attendees' => $attendees,
             ]);
 
-            return $event->googleEvent->getHangoutLink() ?? null;
+            $meetUrl = $event->googleEvent->getHangoutLink() ?? null;
+            if ($meetUrl) {
+                $appointment->update(['meet_url' => $meetUrl]);
+            }
+
+            return $meetUrl;
         } catch (\Throwable $e) {
             Log::error('ProcessFlowSubmissionJob: failed to create calendar event', [
                 'appointment_id' => $appointment->id,

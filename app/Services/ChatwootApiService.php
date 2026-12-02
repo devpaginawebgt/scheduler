@@ -84,6 +84,207 @@ class ChatwootApiService
         $this->send($chatwootConvId, "{$body} [Agendar demo]", private: true);
     }
 
+    public function sendFollowUp2h(int $chatwootConvId, string $recipientPhone, string $body): void
+    {
+        $version = config('whatsapp.api_version', 'v21.0');
+        $phoneNumberId = config('whatsapp.phone_number_id');
+        $accessToken = config('whatsapp.access_token');
+
+        $response = Http::withToken($accessToken)
+            ->timeout(10)
+            ->post("https://graph.facebook.com/{$version}/{$phoneNumberId}/messages", [
+                'messaging_product' => 'whatsapp',
+                'to' => $recipientPhone,
+                'type' => 'interactive',
+                'interactive' => [
+                    'type' => 'button',
+                    'body' => ['text' => $body],
+                    'action' => [
+                        'buttons' => [
+                            ['type' => 'reply', 'reply' => ['id' => 'agendar_demo', 'title' => 'Agendar demo']],
+                            ['type' => 'reply', 'reply' => ['id' => 'escribir_manana', 'title' => 'Sí, escríbeme mañana']],
+                        ],
+                    ],
+                ],
+            ]);
+
+        if ($response->failed()) {
+            Log::error('ChatwootApiService: failed to send 2h follow-up', [
+                'conv_id' => $chatwootConvId,
+                'phone' => $recipientPhone,
+                'status' => $response->status(),
+                'body' => $response->body(),
+            ]);
+        }
+
+        $this->send($chatwootConvId, "{$body} [Agendar demo | Sí, escríbeme mañana]", private: true);
+    }
+
+    public function sendReminderButtons(int $convId, string $phone, string $body, ?string $meetUrl = null): void
+    {
+        $version = config('whatsapp.api_version', 'v21.0');
+        $phoneId = config('whatsapp.phone_number_id');
+        $accessToken = config('whatsapp.access_token');
+
+        $buttons = [
+            ['type' => 'reply', 'reply' => ['id' => 'confirmar_demo', 'title' => 'Sí, me conecto']],
+            ['type' => 'reply', 'reply' => ['id' => 'cambiar_horario', 'title' => 'Cambiar horario']],
+        ];
+
+        if ($meetUrl) {
+            $buttons[] = [
+                'type' => 'cta_url',
+                'cta_url' => ['display_text' => 'Entrar a la demo', 'url' => $meetUrl],
+            ];
+        }
+
+        $response = Http::withToken($accessToken)
+            ->timeout(10)
+            ->post("https://graph.facebook.com/{$version}/{$phoneId}/messages", [
+                'messaging_product' => 'whatsapp',
+                'to' => $phone,
+                'type' => 'interactive',
+                'interactive' => [
+                    'type' => 'button',
+                    'body' => ['text' => $body],
+                    'action' => ['buttons' => $buttons],
+                ],
+            ]);
+
+        if ($response->failed()) {
+            Log::error('ChatwootApiService: failed to send reminder buttons', [
+                'conv_id' => $convId,
+                'phone' => $phone,
+                'status' => $response->status(),
+                'body' => $response->body(),
+            ]);
+        }
+
+        $note = $meetUrl
+            ? "{$body} [Sí, me conecto | Cambiar horario | Entrar a la demo]"
+            : "{$body} [Sí, me conecto | Cambiar horario]";
+
+        $this->send($convId, $note, private: true);
+    }
+
+    public function sendFollowUp22hTemplate(int $convId, string $phone, string $nombre): void
+    {
+        $this->sendTemplate($convId, $phone, 'scheduler_22h_follow_up', [
+            ['type' => 'body', 'parameters' => [
+                ['type' => 'text', 'parameter_name' => 'nombre', 'text' => $nombre],
+            ]],
+            ['type' => 'button', 'sub_type' => 'flow', 'index' => '0', 'parameters' => [
+                ['type' => 'action', 'action' => ['flow_token' => 'conv_'.$convId]],
+            ]],
+        ]);
+    }
+
+    public function sendFollowUp3dTemplate(int $convId, string $phone, string $nombre): void
+    {
+        $this->sendTemplate($convId, $phone, 'scheduler_3d_follow_up', [
+            ['type' => 'body', 'parameters' => [
+                ['type' => 'text', 'parameter_name' => 'nombre', 'text' => $nombre],
+            ]],
+            ['type' => 'button', 'sub_type' => 'flow', 'index' => '0', 'parameters' => [
+                ['type' => 'action', 'action' => ['flow_token' => 'conv_'.$convId]],
+            ]],
+        ]);
+    }
+
+    public function send24hReminderTemplate(int $convId, string $phone, string $nombre, string $hora): void
+    {
+        $this->sendTemplate($convId, $phone, 'scheduler_meeting_24h_reminder', [
+            ['type' => 'body', 'parameters' => [
+                ['type' => 'text', 'parameter_name' => 'nombre', 'text' => $nombre],
+                ['type' => 'text', 'parameter_name' => 'hora', 'text' => $hora],
+            ]],
+        ]);
+    }
+
+    public function send2hReminderTemplate(int $convId, string $phone, string $nombre, string $hora, string $meetUrl): void
+    {
+        $meetCode = basename($meetUrl);
+
+        $this->sendTemplate($convId, $phone, 'scheduler_meeting_2h_reminder', [
+            ['type' => 'body', 'parameters' => [
+                ['type' => 'text', 'parameter_name' => 'nombre', 'text' => $nombre],
+                ['type' => 'text', 'parameter_name' => 'hora', 'text' => $hora],
+            ]],
+            ['type' => 'button', 'sub_type' => 'url', 'index' => '0', 'parameters' => [
+                ['type' => 'text', 'text' => $meetCode],
+            ]],
+        ]);
+    }
+
+    public function sendPostMeetingTemplate(int $convId, string $phone, string $nombre, ?string $email): void
+    {
+        $params = [['type' => 'text', 'parameter_name' => 'nombre', 'text' => $nombre]];
+        if ($email) {
+            $params[] = ['type' => 'text', 'parameter_name' => 'email', 'text' => $email];
+        }
+
+        $this->sendTemplate($convId, $phone, 'scheduler_post_meeting', [
+            ['type' => 'body', 'parameters' => $params],
+        ]);
+    }
+
+    private function sendTemplate(int $convId, string $phone, string $templateName, array $components): void
+    {
+        $components = array_map(function (array $component) {
+            if ($component['type'] === 'body' && isset($component['parameters'])) {
+                $component['parameters'] = array_map(function (array $param) {
+                    if (($param['text'] ?? '') === '') {
+                        $param['text'] = '👋';
+                    }
+
+                    return $param;
+                }, $component['parameters']);
+            }
+
+            return $component;
+        }, $components);
+
+        $version = config('whatsapp.api_version', 'v21.0');
+        $phoneId = config('whatsapp.phone_number_id');
+        $accessToken = config('whatsapp.access_token');
+
+        Log::info('Whatsapp template http request structure', [
+            'messaging_product' => 'whatsapp',
+            'to' => $phone,
+            'type' => 'template',
+            'template' => [
+                'name' => $templateName,
+                'language' => ['code' => 'es'],
+                'components' => $components,
+            ],
+        ]);
+
+        $response = Http::withToken($accessToken)
+            ->timeout(10)
+            ->post("https://graph.facebook.com/{$version}/{$phoneId}/messages", [
+                'messaging_product' => 'whatsapp',
+                'to' => $phone,
+                'type' => 'template',
+                'template' => [
+                    'name' => $templateName,
+                    'language' => ['code' => 'es'],
+                    'components' => $components,
+                ],
+            ]);
+
+        if ($response->failed()) {
+            Log::error('ChatwootApiService: failed to send template', [
+                'template' => $templateName,
+                'conv_id' => $convId,
+                'phone' => $phone,
+                'status' => $response->status(),
+                'body' => $response->body(),
+            ]);
+        }
+
+        $this->send($convId, "[Template: {$templateName}]", private: true);
+    }
+
     public function handoff(int $chatwootConvId, ?string $note = null): void
     {
         if ($note) {

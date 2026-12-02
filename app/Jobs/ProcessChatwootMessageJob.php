@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Models\Appointment;
 use App\Models\BotConversation;
 use App\Models\BotMessage;
 use App\Models\Lead;
@@ -20,6 +21,14 @@ class ProcessChatwootMessageJob implements ShouldQueue
     private const MAX_MSG_LEN = 600;
 
     private const MAX_BOT_MSGS = 12;
+
+    private const BUTTON_AGENDAR_DEMO = 'Agendar demo';
+
+    private const BUTTON_CAMBIAR_HORARIO = 'Cambiar horario';
+
+    private const BUTTON_ESCRIBIR_MANANA = 'Sí, escríbeme mañana';
+
+    private const BUTTON_CONFIRMAR_DEMO = 'Sí, me conecto';
 
     private const SOURCES = [
         'Hola, vi su anuncio y quiero saber cómo responder más rápido en WhatsApp.' => 'meta_ad',
@@ -64,6 +73,10 @@ class ProcessChatwootMessageJob implements ShouldQueue
             return;
         }
 
+        if ($this->handleButtonReply($conversation, $chatwoot)) {
+            return;
+        }
+
         if (! $conversation->origin) {
             $detected = self::SOURCES[$this->text] ?? null;
             if ($detected) {
@@ -88,6 +101,12 @@ class ProcessChatwootMessageJob implements ShouldQueue
             'text' => $this->text,
         ]);
 
+        $conversation->update([
+            'follow_up_2h_sent_at' => null,
+            'follow_up_22h_sent_at' => null,
+            'follow_up_3d_sent_at' => null,
+        ]);
+
         $history = $conversation->messages()
             ->latest()
             ->limit(self::HISTORY_MAX)
@@ -108,6 +127,9 @@ class ProcessChatwootMessageJob implements ShouldQueue
             $chatwoot->sendFlowButton($this->chatwootConvId, $this->phone, $body);
             $chatwoot->handoff($this->chatwootConvId);
             $conversation->update(['state' => 'handoff']);
+        } elseif ($categoria === 'desuscribirse') {
+            $chatwoot->send($this->chatwootConvId, $mensaje);
+            $conversation->update(['unsubscribed_at' => now()]);
         } else {
             $chatwoot->sendFlowButton($this->chatwootConvId, $this->phone, $mensaje);
         }
@@ -118,6 +140,66 @@ class ProcessChatwootMessageJob implements ShouldQueue
             'text' => $savedText,
             'category' => $categoria,
         ]);
+    }
+
+    private function handleButtonReply(BotConversation $conversation, ChatwootApiService $chatwoot): bool
+    {
+        $handled = match ($this->text) {
+            self::BUTTON_AGENDAR_DEMO,
+            self::BUTTON_CAMBIAR_HORARIO => $this->sendFlowButtonReply($conversation, $chatwoot),
+            self::BUTTON_ESCRIBIR_MANANA => $this->saveMessagingConsent($conversation, $chatwoot),
+            self::BUTTON_CONFIRMAR_DEMO => $this->saveAppointmentConfirmation($conversation, $chatwoot),
+            default => false,
+        };
+
+        if ($handled) {
+            $conversation->update([
+                'follow_up_2h_sent_at' => null,
+                'follow_up_22h_sent_at' => null,
+                'follow_up_3d_sent_at' => null,
+            ]);
+        }
+
+        return $handled;
+    }
+
+    private function sendFlowButtonReply(BotConversation $conversation, ChatwootApiService $chatwoot): bool
+    {
+        $chatwoot->sendFlowButton($conversation->chatwoot_conversation_id, $this->phone);
+
+        return true;
+    }
+
+    private function saveMessagingConsent(BotConversation $conversation, ChatwootApiService $chatwoot): bool
+    {
+        $conversation->update([
+            'messaging_consent' => true,
+            'messaging_consent_at' => now(),
+        ]);
+
+        $chatwoot->sendFlowButton(
+            $conversation->chatwoot_conversation_id,
+            $this->phone,
+            'Perfecto, te escribo mañana. Mientras tanto, el botón queda disponible si decides agendar antes.',
+        );
+
+        return true;
+    }
+
+    private function saveAppointmentConfirmation(BotConversation $conversation, ChatwootApiService $chatwoot): bool
+    {
+        $lead = Lead::where('conversation_id', $conversation->id)->whereNotNull('appointment_id')->first();
+        $appointment = $lead?->appointment;
+
+        if ($appointment instanceof Appointment) {
+            $appointment->update(['confirmed_at' => now()]);
+            $meetMsg = $appointment->meet_url
+                ? "¡Perfecto! Te esperamos. Aquí tienes el enlace: {$appointment->meet_url}"
+                : '¡Perfecto! Te esperamos en la demo.';
+            $chatwoot->send($conversation->chatwoot_conversation_id, $meetMsg);
+        }
+
+        return true;
     }
 
     private function handoffSuffix(): string

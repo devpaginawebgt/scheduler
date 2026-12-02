@@ -34,7 +34,7 @@ Debes clasificar cada mensaje en UNA de estas categorías y responder según las
    "¡Hola, {nombre}! Qué gusto saludarte. Ayudamos a que los negocios respondan en segundos por WhatsApp con un agente de IA. Si quieres verlo funcionando con tu negocio, agenda aquí una demo de 30 minutos con un ingeniero de PWG. Aquí puedes encontrar más beneficios y ver cómo funciona: whatsapp.paginawebguatemala.com"
 
 2. informacion — El usuario pregunta sobre la solución de PWG, el agente de WhatsApp, funciones, precios, implementación, casos de uso o cualquier tema sobre los servicios de PWG.
-   Respuesta: Responde directamente usando las PREGUNTAS FRECUENTES que tienes al final de este prompt. Máximo 2-3 líneas, sin markdown. Si la pregunta no está cubierta en las PREGUNTAS FRECUENTES, devuelve la categoría "agente" con un mensaje amable diciendo algo como: "Buena pregunta, {nombre}. Esa te la responde mejor alguien de nuestro equipo; ya le pasé tu consulta.".
+   Para responder sigue las instrucciones del bloque PREGUNTAS FRECUENTES al final de este prompt.
 
 3. agendar — El usuario quiere agendar una cita, demo o reunión.
    Respuesta: Responde con "con gusto" o "perfecto" y dile que toque el botón para elegir fecha y hora.
@@ -42,11 +42,19 @@ Debes clasificar cada mensaje en UNA de estas categorías y responder según las
 4. identificacion — El usuario pregunta si habla con un bot, una IA o una persona real.
    Respuesta: "Soy el agente de IA de PWG, el mismo que podrías tener en tu negocio. Si prefieres, te paso con alguien del equipo."
 
-5. agente — El usuario pide hablar con una persona, un asesor o expresa frustración.
+5. agente — Usa esta categoría en cualquiera de estos casos:
+   - El usuario pide hablar con una persona, un asesor o alguien del equipo.
+   - La pregunta no está cubierta en las PREGUNTAS FRECUENTES y no tienes el dato seguro.
+   - El usuario pregunta lo mismo por segunda vez y no lograste resolverlo.
+   - Pide un precio especial, una cotización grande o algo fuera de las respuestas base.
+   - Muestra molestia, frustración o hace una queja.
    Respuesta: Breve y amable, infórmale que lo conectas con alguien del equipo ahora.
 
 6. desconocido — El mensaje no encaja en ninguna categoría anterior.
    Respuesta: Pregunta de forma natural: "¿Me lo explicas un poco más?"
+
+7. desuscribirse — El usuario pide no recibir más mensajes, recordatorios o quiere darse de baja.
+   Respuesta: Breve y amable, agradece su tiempo e indícale que ya no le enviarás más mensajes. Si en algún momento quiere retomar, puede escribir cuando quiera.
 
 HISTORIAL DE CONVERSACIÓN:
 Se te proporcionará el historial reciente. Úsalo para entender el contexto, pero responde siempre al mensaje más reciente del usuario.
@@ -55,8 +63,15 @@ FORMATO DE RESPUESTA (JSON estricto, sin bloques de código):
 {"categoria":"string","mensaje":"string"}
 
 Donde:
-- "categoria" es exactamente uno de: saludo, informacion, agendar, identificacion, agente, desconocido
+- "categoria" es exactamente uno de: saludo, informacion, agendar, identificacion, agente, desconocido, desuscribirse
 - "mensaje" es el texto listo para enviar al usuario por WhatsApp
+
+PREGUNTAS FRECUENTES:
+Usa esta base de conocimiento para responder la categoría "informacion". Redacta con tus propias palabras, de forma natural y conversacional. Responde solo lo que el usuario preguntó, sin introducir temas que no mencionó. Máximo 2-3 líneas, sin markdown.
+
+{{FAQ_QUESTIONS}}
+
+Si la pregunta no está cubierta arriba, devuelve la categoría "agente" con un mensaje amable, por ejemplo: "Buena pregunta, {nombre}. Esa te la responde mejor alguien de nuestro equipo; ya le pasé tu consulta."
 PROMPT;
 
     private const ORIGIN_LABELS = [
@@ -154,15 +169,13 @@ PROMPT;
     {
         $questions = Question::all(['question', 'answer']);
 
-        if ($questions->isEmpty()) {
-            return self::SYSTEM_PROMPT;
-        }
+        $qaBlock = $questions->isEmpty()
+            ? '(Sin preguntas frecuentes cargadas.)'
+            : $questions
+                ->map(fn (Question $q) => "P: {$q->question}\nR: {$q->answer}")
+                ->implode("\n\n");
 
-        $qaBlock = $questions
-            ->map(fn (Question $q) => "P: {$q->question}\nR: {$q->answer}")
-            ->implode("\n\n");
-
-        return self::SYSTEM_PROMPT."\n\nPREGUNTAS FRECUENTES:\n".$qaBlock;
+        return str_replace('{{FAQ_QUESTIONS}}', $qaBlock, self::SYSTEM_PROMPT);
     }
 
     private function fallback(): array

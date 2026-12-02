@@ -26,12 +26,9 @@ class Lead extends Model
         'messages',
         'business',
         'source',
-        'consent',
     ];
 
-    protected $casts = [
-        'consent' => 'boolean',
-    ];
+    protected $casts = [];
 
     public function stage(): BelongsTo
     {
