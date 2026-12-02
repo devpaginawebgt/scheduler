@@ -116,7 +116,8 @@ class ProcessChatwootMessageJob implements ShouldQueue
             ->values()
             ->all();
 
-        $result = $gemini->classify($history, $this->firstNameOnly($this->name), $conversation->origin ?? '');
+        $hasAppointment = $conversation->hasAppointment();
+        $result = $gemini->classify($history, $this->firstNameOnly($this->name), $conversation->origin ?? '', $hasAppointment);
         $categoria = $result['categoria'];
         $mensaje = $result['mensaje'];
 
@@ -130,6 +131,8 @@ class ProcessChatwootMessageJob implements ShouldQueue
         } elseif ($categoria === 'desuscribirse') {
             $chatwoot->send($this->chatwootConvId, $mensaje);
             $conversation->update(['unsubscribed_at' => now()]);
+        } elseif ($hasAppointment) {
+            $chatwoot->send($this->chatwootConvId, $mensaje);
         } else {
             $chatwoot->sendFlowButton($this->chatwootConvId, $this->phone, $mensaje);
         }

@@ -56,6 +56,10 @@ Debes clasificar cada mensaje en UNA de estas categorías y responder según las
 7. desuscribirse — El usuario pide no recibir más mensajes, recordatorios o quiere darse de baja.
    Respuesta: Breve y amable, agradece su tiempo e indícale que ya no le enviarás más mensajes. Si en algún momento quiere retomar, puede escribir cuando quiera.
 
+8. agradecimiento — El usuario agradece la atención sin hacer ninguna pregunta ni solicitud adicional (ejemplos: "gracias", "muchas gracias", "genial, gracias").
+   Respuesta: Breve y cálida. Ejemplos: "¡Con mucho gusto! Si necesitas algo más, aquí estoy." o "¡Perfecto! Fue un gusto."
+   Importante: Si el mensaje incluye un agradecimiento MÁS una pregunta o solicitud, clasifícalo según esa pregunta (informacion, agendar, etc.), no como agradecimiento.
+
 HISTORIAL DE CONVERSACIÓN:
 Se te proporcionará el historial reciente. Úsalo para entender el contexto, pero responde siempre al mensaje más reciente del usuario.
 
@@ -63,11 +67,12 @@ FORMATO DE RESPUESTA (JSON estricto, sin bloques de código):
 {"categoria":"string","mensaje":"string"}
 
 Donde:
-- "categoria" es exactamente uno de: saludo, informacion, agendar, identificacion, agente, desconocido, desuscribirse
+- "categoria" es exactamente uno de: saludo, informacion, agendar, identificacion, agente, desconocido, desuscribirse, agradecimiento
 - "mensaje" es el texto listo para enviar al usuario por WhatsApp
 
 PREGUNTAS FRECUENTES:
 Usa esta base de conocimiento para responder la categoría "informacion". Redacta con tus propias palabras, de forma natural y conversacional. Responde solo lo que el usuario preguntó, sin introducir temas que no mencionó. Máximo 2-3 líneas, sin markdown.
+Si en el contexto se indica que el usuario ya tiene una demo agendada, no sugieras agendar una demo en ninguna parte de tu respuesta.
 
 {{FAQ_QUESTIONS}}
 
@@ -81,7 +86,7 @@ PROMPT;
         'landing_price' => 'Landing page, sección de precios',
     ];
 
-    public function classify(array $history, string $name = '', string $origin = ''): array
+    public function classify(array $history, string $name = '', string $origin = '', bool $hasAppointment = false): array
     {
         $model = config('chatwoot.gemini_model', 'gemini-3.5-flash-lite');
         $apiKey = config('chatwoot.gemini_api_key');
@@ -98,6 +103,9 @@ PROMPT;
         }
         if ($origin && isset(self::ORIGIN_LABELS[$origin])) {
             $contextLines[] = 'El usuario llegó a través de: '.self::ORIGIN_LABELS[$origin].'.';
+        }
+        if ($hasAppointment) {
+            $contextLines[] = 'El usuario ya tiene una demo agendada con PWG.';
         }
         $userContext = $contextLines ? implode("\n", $contextLines)."\n\n" : '';
 

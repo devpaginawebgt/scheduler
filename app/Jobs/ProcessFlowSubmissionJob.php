@@ -80,7 +80,7 @@ class ProcessFlowSubmissionJob implements ShouldQueue
         try {
             $tz = config('whatsapp.flow_timezone', 'America/Guatemala');
             $start = Carbon::parse($appointment->scheduled_at)->shiftTimezone($tz);
-            $end = $start->copy()->addHour();
+            $end = $start->copy()->addMinutes(30);
 
             $attendees = [config('whatsapp.booking_host_email')];
             if ($appointment->email) {
