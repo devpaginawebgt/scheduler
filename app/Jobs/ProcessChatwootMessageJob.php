@@ -57,6 +57,7 @@ class ProcessChatwootMessageJob implements ShouldQueue
 
         if (mb_strlen($this->text) > self::MAX_MSG_LEN) {
             $chatwoot->send($this->chatwootConvId, 'Para continuar ayudándote con tu solicitud, te pondré en contacto con uno de nuestros agentes.');
+            $chatwoot->send($this->chatwootConvId, $this->buildHandoffNote($conversation), private: true);
             $chatwoot->handoff($this->chatwootConvId, 'Mensaje demasiado largo');
             $conversation->update(['state' => 'handoff']);
 
@@ -67,6 +68,7 @@ class ProcessChatwootMessageJob implements ShouldQueue
 
         if ($botMsgCount >= self::MAX_BOT_MSGS) {
             $chatwoot->send($this->chatwootConvId, 'Para dar seguimiento a tu solicitud, te comunicaré con uno de nuestros agentes.');
+            $chatwoot->send($this->chatwootConvId, $this->buildHandoffNote($conversation), private: true);
             $chatwoot->handoff($this->chatwootConvId, 'Límite de mensajes alcanzado');
             $conversation->update(['state' => 'handoff']);
 
@@ -130,6 +132,7 @@ class ProcessChatwootMessageJob implements ShouldQueue
             } else {
                 $chatwoot->sendFlowButton($this->chatwootConvId, $this->phone, $body);
             }
+            $chatwoot->send($this->chatwootConvId, $this->buildHandoffNote($conversation), private: true);
             $chatwoot->handoff($this->chatwootConvId);
             $conversation->update(['state' => 'handoff']);
         } elseif ($categoria === 'desuscribirse') {
@@ -207,6 +210,39 @@ class ProcessChatwootMessageJob implements ShouldQueue
         }
 
         return true;
+    }
+
+    private function buildHandoffNote(BotConversation $conversation): string
+    {
+        $appointment = $conversation->appointment;
+
+        if (! $appointment) {
+            return 'Demo agendada: No';
+        }
+
+        $tz = config('whatsapp.flow_timezone', 'America/Guatemala');
+        $lines = ['Demo agendada: Sí'];
+
+        if ($appointment->name) {
+            $lines[] = "Nombre: {$appointment->name}";
+        }
+        if ($appointment->company) {
+            $lines[] = "Empresa: {$appointment->company}";
+        }
+        if ($appointment->email) {
+            $lines[] = "Correo: {$appointment->email}";
+        }
+        if ($appointment->phone) {
+            $lines[] = "Teléfono: {$appointment->phone}";
+        }
+        if ($appointment->scheduled_at) {
+            $lines[] = 'Fecha: '.$appointment->scheduled_at->shiftTimezone($tz)->format('d/m/Y H:i');
+        }
+        if ($appointment->meet_url) {
+            $lines[] = "Meet: {$appointment->meet_url}";
+        }
+
+        return implode("\n", $lines);
     }
 
     private function handoffSuffix(bool $hasAppointment = false): string
