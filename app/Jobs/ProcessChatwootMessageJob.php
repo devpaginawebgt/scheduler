@@ -124,8 +124,12 @@ class ProcessChatwootMessageJob implements ShouldQueue
         $savedText = $mensaje;
 
         if ($categoria === 'agente') {
-            $body = "{$mensaje}. {$this->handoffSuffix()}";
-            $chatwoot->sendFlowButton($this->chatwootConvId, $this->phone, $body);
+            $body = "{$mensaje}. {$this->handoffSuffix($hasAppointment)}";
+            if ($hasAppointment) {
+                $chatwoot->send($this->chatwootConvId, $body);
+            } else {
+                $chatwoot->sendFlowButton($this->chatwootConvId, $this->phone, $body);
+            }
             $chatwoot->handoff($this->chatwootConvId);
             $conversation->update(['state' => 'handoff']);
         } elseif ($categoria === 'desuscribirse') {
@@ -205,15 +209,20 @@ class ProcessChatwootMessageJob implements ShouldQueue
         return true;
     }
 
-    private function handoffSuffix(): string
+    private function handoffSuffix(bool $hasAppointment = false): string
     {
         $hour = now()->hour;
+        $duringHours = $hour >= 8 && $hour < 17;
 
-        if ($hour >= 8 && $hour < 17) {
-            return 'Un agente te responde en unos minutos. Mientras tanto, si quieres, deja agendada tu demo.';
+        if ($hasAppointment) {
+            return $duringHours
+                ? 'Un agente te responde en unos minutos.'
+                : 'Nuestro equipo te escribe mañana a primera hora.';
         }
 
-        return 'Nuestro equipo te escribe mañana a primera hora. Mientras tanto, ¿quieres dejar agendada tu demo?';
+        return $duringHours
+            ? 'Un agente te responde en unos minutos. Mientras tanto, si quieres, deja agendada tu demo.'
+            : 'Nuestro equipo te escribe mañana a primera hora. Mientras tanto, ¿quieres dejar agendada tu demo?';
     }
 
     private function firstNameOnly(string $name): string
