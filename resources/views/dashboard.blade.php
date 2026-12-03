@@ -1,42 +1,12 @@
 <x-app-layout>
     <div class="flex gap-5 overflow-x-auto px-6 py-6 h-[calc(100vh-3.5rem)] items-start">
         @foreach ($stages as $stage)
-            @php
-                $headerClass = match($stage->name) {
-                    'Demo'       => 'bg-orange-100',
-                    'Cotizacion' => 'bg-blue-100',
-                    'Cliente'    => 'bg-emerald-100',
-                    'Descartado' => 'bg-red-100',
-                    default      => 'bg-white',
-                };
-                $headerTextClass = match($stage->name) {
-                    'Demo'       => 'text-orange-800',
-                    'Cotizacion' => 'text-blue-800',
-                    'Cliente'    => 'text-emerald-800',
-                    'Descartado' => 'text-red-500',
-                    default      => 'text-gray-800',
-                };
-                $headerBadgeClass = match($stage->name) {
-                    'Demo'       => 'bg-orange-200 text-orange-700',
-                    'Cotizacion' => 'bg-blue-200 text-blue-700',
-                    'Cliente'    => 'bg-emerald-200 text-emerald-700',
-                    'Descartado' => 'bg-red-300 text-red-500',
-                    default      => 'bg-gray-100 text-gray-400',
-                };
-                $cardClass = match($stage->name) {
-                    'Demo'       => 'bg-orange-50 border-orange-100',
-                    'Cotizacion' => 'bg-blue-50 border-blue-100',
-                    'Cliente'    => 'bg-emerald-50 border-emerald-100',
-                    'Descartado' => 'bg-red-100 border-red-200',
-                    default      => 'bg-white border-gray-100',
-                };
-            @endphp
             <div class="shrink-0 w-72 flex flex-col">
 
                 {{-- Column header --}}
-                <div class="{{ $headerClass }} rounded-xl px-4 py-3 flex items-center justify-between shadow-sm mb-3">
-                    <span class="text-sm font-semibold {{ $headerTextClass }}">{{ $stage->name }}</span>
-                    <span class="text-xs font-medium {{ $headerBadgeClass }} rounded-full px-2 py-0.5">
+                <div class="{{ $stage->header_class }} rounded-xl px-4 py-3 flex items-center justify-between shadow-sm mb-3">
+                    <span class="text-sm font-semibold {{ $stage->header_text_class }}">{{ $stage->name }}</span>
+                    <span class="text-xs font-medium {{ $stage->header_badge_class }} rounded-full px-2 py-0.5">
                         {{ $stage->leads->count() }}
                     </span>
                 </div>
@@ -60,15 +30,41 @@
                                 'created_at'    => $lead->created_at->format('d/m/Y'),
                             ], JSON_HEX_QUOT | JSON_HEX_APOS);
                         @endphp
-                        <div class="group relative {{ $cardClass }} rounded-xl p-4 shadow-sm border cursor-pointer select-none"
+                        <div class="group relative {{ $stage->card_class }} rounded-xl p-4 shadow-sm border cursor-pointer select-none"
                              data-lead-card
                              data-lead="{{ $leadJson }}">
                             <p class="text-sm font-medium text-gray-900 truncate">
                                 {{ $lead->name ?? $lead->whatsapp_name }}
                             </p>
+
                             @if ($lead->company)
                                 <p class="text-xs text-gray-500 mt-0.5 truncate">{{ $lead->company }}</p>
                             @endif
+
+                            {{-- Badges by stage --}}
+
+                            @if ($stage->name === 'Nueva')
+                                @php
+                                    $hasFollowUp = (
+                                        $lead->conversation?->follow_up_2h_sent_at
+                                        || $lead->conversation?->follow_up_22h_sent_at
+                                        || $lead->conversation?->follow_up_3d_sent_at
+                                    );
+
+                                    $badgeBgColor = match(true) {
+                                        (bool) $lead->conversation?->follow_up_3d_sent_at  => 'bg-red-400',
+                                        (bool) $lead->conversation?->follow_up_22h_sent_at => 'bg-orange-400',
+                                        default                                             => 'bg-zinc-400',
+                                    };
+                                @endphp
+                                @if ($lead->conversation?->follow_up_2h_sent_at)
+                                    <span class="inline-block mt-1 text-[10px] font-medium {{ $badgeBgColor }} text-white rounded-full px-1.5 py-px">
+                                        Sin respuesta
+                                    </span>
+                                @endif
+                            @endif
+
+
                             <p class="text-xs text-gray-400 mt-2">
                                 {{ $lead->created_at->diffForHumans() }}
                             </p>
