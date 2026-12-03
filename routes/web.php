@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/login');
 
 Route::get('/dashboard', function () {
-    $stages = Stage::with(['leads' => fn ($q) => $q->with('conversation')->orderByDesc('created_at')])
+    $stages = Stage::with(['leads' => fn ($q) => $q->with(['conversation', 'appointment'])->orderByDesc('created_at')])
         ->orderBy('position')
         ->get();
 

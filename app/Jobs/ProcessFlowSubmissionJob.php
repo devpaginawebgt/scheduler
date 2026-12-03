@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\Appointment;
 use App\Models\BotConversation;
 use App\Models\Lead;
+use App\Models\Stage;
 use App\Services\CalendarService;
 use App\Services\ChatwootApiService;
 use Carbon\Carbon;
@@ -67,11 +68,14 @@ class ProcessFlowSubmissionJob implements ShouldQueue
         $consent = $this->responseJson['acepta_mensajes'] ?? null;
         $consentBool = is_bool($consent) ? $consent : ($consent === 'true');
 
+        $demoStageId = Stage::where('name', 'Demo')->value('id');
+
         Lead::where('conversation_id', $conv->id)->update([
             'name' => $this->responseJson['nombre'] ?? null ?: null,
             'company' => $appointment->company,
             'email' => $appointment->email,
             'appointment_id' => $appointment->id,
+            'stage_id' => $demoStageId,
         ]);
 
         if ($consentBool) {
