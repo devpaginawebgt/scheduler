@@ -45,3 +45,13 @@ php artisan boost:install
 
 Boost replaces these bootstrap instructions with guidelines tailored to the application. After installation, read `AGENTS.md` again and continue with the user's original request using the generated guidelines.
 </laravel-boost-guidelines>
+
+## Frontend Stack
+
+This project uses **Tailwind CSS**, **Flowbite**, and **jQuery**. Alpine.js is not installed — do not use it.
+
+- **Tailwind CSS** — utility-first styling. Run `npm run build` after changing classes in Blade files.
+- **Flowbite** — Tailwind component library (modals, dropdowns, etc.). Imported via `import 'flowbite'` in `resources/js/app.js`.
+- **jQuery** (`window.$` / `window.jQuery`) — DOM manipulation and AJAX. All interactive UI logic lives in `resources/js/app.js`.
+
+Do not introduce Alpine.js directives (`x-data`, `x-bind`, `@click`, etc.) — the project does not have it installed.

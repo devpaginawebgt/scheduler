@@ -35,6 +35,16 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Stick to existing directory structure; don't create new base folders without approval.
 - Do not change the application's dependencies without approval.
 
+## Frontend Stack
+
+This project uses **Tailwind CSS**, **Flowbite**, and **jQuery**. Alpine.js is not installed — do not use it.
+
+- **Tailwind CSS** — utility-first styling.
+- **Flowbite** — Tailwind component library. Imported via `import 'flowbite'` in `resources/js/app.js`.
+- **jQuery** (`window.$` / `window.jQuery`) — DOM manipulation and AJAX. All interactive UI logic lives in `resources/js/app.js`.
+
+Do not introduce Alpine.js directives (`x-data`, `x-bind`, `@click`, etc.).
+
 ## Frontend Bundling
 
 - If a frontend change doesn't show in the UI or you get a "Unable to locate file in Vite manifest" error, run `npm run build` or ask the user to run `npm run dev` or `composer run dev`.
