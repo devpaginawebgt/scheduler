@@ -205,6 +205,16 @@ function patchAndReplaceCard($btn, $card, url) {
     });
 }
 
+let pendingNoShow = null;
+
+$(document).on('click', '#no-show-confirm-btn', function () {
+    if (! pendingNoShow) return;
+    const { $btn, $card, url } = pendingNoShow;
+    pendingNoShow = null;
+    $(window).trigger('close-modal', ['no-show-confirm']);
+    patchAndReplaceCard($btn, $card, url);
+});
+
 $(document).on('click', '[data-action-btn]', function (e) {
     e.stopPropagation();
     const $btn   = $(this);
@@ -221,7 +231,9 @@ $(document).on('click', '[data-action-btn]', function (e) {
     } else if (action === 'no-client') {
         patchAndMoveCard($btn, $card, `/dashboard/leads/${lead.id}/discard`, 'Descartado');
     } else if (action === 'no-show') {
-        console.log('No-show lead:', lead);
+        pendingNoShow = { $btn, $card, url: `/dashboard/leads/${lead.id}/no-show` };
+        $('#no-show-lead-name').text(lead.display_name || lead.name);
+        $(window).trigger('open-modal', ['no-show-confirm']);
     }
 });
 

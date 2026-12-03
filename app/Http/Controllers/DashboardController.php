@@ -90,6 +90,25 @@ class DashboardController extends Controller
         return $this->moveToStage($lead, 'Cliente');
     }
 
+    public function noShow(Lead $lead, ChatwootApiService $chatwoot): JsonResponse
+    {
+        $appointment = $lead->appointment;
+
+        if ($appointment && $lead->phone) {
+            $chatwoot->sendDemoNotAttendedTemplate(
+                $appointment->chatwoot_conversation_id,
+                $lead->phone,
+                $lead->name,
+            );
+        }
+
+        $lead->load(['stage', 'conversation', 'appointment']);
+
+        $html = view('partials.lead-card', ['lead' => $lead, 'stage' => $lead->stage])->render();
+
+        return response()->json(['html' => $html]);
+    }
+
     public function discard(Lead $lead): JsonResponse
     {
         return $this->moveToStage($lead, 'Descartado');

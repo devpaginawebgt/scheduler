@@ -49,4 +49,24 @@
         <div id="drawer-body" class="flex-1 overflow-y-auto px-6 py-5 space-y-5">
         </div>
     </div>
+
+    <x-modal name="no-show-confirm" maxWidth="sm">
+        <div class="p-6">
+            <h3 class="text-base font-semibold text-gray-900">¿Enviar recordatorio?</h3>
+            <p class="mt-2 text-sm text-gray-600">
+                Se enviará un mensaje de WhatsApp a <span id="no-show-lead-name" class="font-medium"></span>
+                indicando que no se conectó y ofreciéndole reagendar.
+            </p>
+            <div class="mt-5 flex justify-end gap-3">
+                <button data-modal-close="no-show-confirm"
+                        class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                    Cancelar
+                </button>
+                <button id="no-show-confirm-btn"
+                        class="px-4 py-2 text-sm font-medium text-white bg-red-500 rounded-lg hover:bg-red-600 transition-colors">
+                    Enviar recordatorio
+                </button>
+            </div>
+        </div>
+    </x-modal>
 </x-app-layout>
