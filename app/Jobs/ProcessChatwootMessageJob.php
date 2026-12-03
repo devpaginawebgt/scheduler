@@ -97,7 +97,7 @@ class ProcessChatwootMessageJob implements ShouldQueue
             Lead::create([
                 'conversation_id' => $conversation->id,
                 'stage_id' => $stageId,
-                'whatsapp_name' => $this->name,
+                'name' => $this->name ?: 'Usuario',
                 'phone' => $this->phone,
                 'source' => $conversation->origin,
             ]);
@@ -162,78 +162,106 @@ class ProcessChatwootMessageJob implements ShouldQueue
 
     private function handleButtonReply(BotConversation $conversation, ChatwootApiService $chatwoot): bool
     {
-        $handled = match ($this->text) {
+        $botReply = match ($this->text) {
             self::BUTTON_AGENDAR_DEMO,
             self::BUTTON_CAMBIAR_HORARIO => $this->sendFlowButtonReply($conversation, $chatwoot),
             self::BUTTON_ESCRIBIR_MANANA => $this->saveMessagingConsent($conversation, $chatwoot),
-            self::BUTTON_CONFIRMAR_DEMO  => $this->saveAppointmentConfirmation($conversation, $chatwoot),
-            self::BUTTON_ENTRAR_A_DEMO   => $this->sendDemoMeetingInfo($conversation, $chatwoot),
-            default => false,
+            self::BUTTON_CONFIRMAR_DEMO => $this->saveAppointmentConfirmation($conversation, $chatwoot),
+            self::BUTTON_ENTRAR_A_DEMO => $this->sendDemoMeetingInfo($conversation, $chatwoot),
+            default => null,
         };
 
-        if ($handled) {
-            $conversation->update([
-                'follow_up_2h_sent_at' => null,
-                'follow_up_22h_sent_at' => null,
-                'follow_up_3d_sent_at' => null,
-            ]);
+        if ($botReply === null) {
+            return false;
         }
 
-        return $handled;
-    }
+        $conversation->update([
+            'follow_up_2h_sent_at' => null,
+            'follow_up_22h_sent_at' => null,
+            'follow_up_3d_sent_at' => null,
+        ]);
 
-    private function sendFlowButtonReply(BotConversation $conversation, ChatwootApiService $chatwoot): bool
-    {
-        $chatwoot->sendFlowButton($conversation->chatwoot_conversation_id, $this->phone);
+        if ($this->text === self::BUTTON_ESCRIBIR_MANANA) {
+            BotMessage::create([
+                'bot_conversation_id' => $conversation->id,
+                'role' => 'bot',
+                'text' => "El usuario respondió: {$this->text}",
+                'category' => 'private',
+            ]);
+        } else {
+            BotMessage::create([
+                'bot_conversation_id' => $conversation->id,
+                'role' => 'user',
+                'text' => $this->text,
+            ]);
+
+            if (is_string($botReply) && $botReply !== '') {
+                BotMessage::create([
+                    'bot_conversation_id' => $conversation->id,
+                    'role' => 'bot',
+                    'text' => $botReply,
+                    'category' => 'button_reply',
+                ]);
+            }
+        }
 
         return true;
     }
 
-    private function saveMessagingConsent(BotConversation $conversation, ChatwootApiService $chatwoot): bool
+    private function sendFlowButtonReply(BotConversation $conversation, ChatwootApiService $chatwoot): string
+    {
+        $chatwoot->sendFlowButton($conversation->chatwoot_conversation_id, $this->phone);
+
+        return '';
+    }
+
+    private function saveMessagingConsent(BotConversation $conversation, ChatwootApiService $chatwoot): string
     {
         $conversation->update([
             'messaging_consent' => true,
             'messaging_consent_at' => now(),
         ]);
 
-        $chatwoot->sendFlowButton(
-            $conversation->chatwoot_conversation_id,
-            $this->phone,
-            'Perfecto, te escribo mañana. Mientras tanto, el botón queda disponible si decides agendar antes.',
-        );
+        $body = 'Perfecto, te escribo mañana. Mientras tanto, el botón queda disponible si decides agendar antes.';
 
-        return true;
+        $chatwoot->sendFlowButton($conversation->chatwoot_conversation_id, $this->phone, $body);
+
+        return $body;
     }
 
-    private function saveAppointmentConfirmation(BotConversation $conversation, ChatwootApiService $chatwoot): bool
+    private function saveAppointmentConfirmation(BotConversation $conversation, ChatwootApiService $chatwoot): string
     {
         $lead = Lead::where('conversation_id', $conversation->id)->whereNotNull('appointment_id')->with('appointment')->first();
         $appointment = $lead?->appointment;
 
-        if ($appointment instanceof Appointment) {
-            $appointment->update(['confirmed_at' => now()]);
-            $meetMsg = $appointment->meet_url
-                ? "¡Perfecto! Te esperamos. Aquí tienes el enlace: {$appointment->meet_url}"
-                : '¡Perfecto! Te esperamos en la demo.';
-            $chatwoot->send($conversation->chatwoot_conversation_id, $meetMsg);
+        if (! $appointment instanceof Appointment) {
+            return '';
         }
 
-        return true;
+        $appointment->update(['confirmed_at' => now()]);
+        $meetMsg = $appointment->meet_url
+            ? "¡Perfecto! Te esperamos. Aquí tienes el enlace: {$appointment->meet_url}"
+            : '¡Perfecto! Te esperamos en la demo.';
+        $chatwoot->send($conversation->chatwoot_conversation_id, $meetMsg);
+
+        return $meetMsg;
     }
 
-    private function sendDemoMeetingInfo(BotConversation $conversation, ChatwootApiService $chatwoot): bool
+    private function sendDemoMeetingInfo(BotConversation $conversation, ChatwootApiService $chatwoot): string
     {
         $lead = Lead::where('conversation_id', $conversation->id)->whereNotNull('appointment_id')->with('appointment')->first();
         $appointment = $lead?->appointment;
 
-        if ($appointment instanceof Appointment) {
-            $meetMsg = $appointment->meet_url
-                ? "¿Todo listo? Aquí tienes el enlace: {$appointment->meet_url}"
-                : '¿Todo listo? Accede desde la invitación enviada a tu correo electrónico.';
-            $chatwoot->send($conversation->chatwoot_conversation_id, $meetMsg);
+        if (! $appointment instanceof Appointment) {
+            return '';
         }
 
-        return true;
+        $meetMsg = $appointment->meet_url
+            ? "¿Todo listo? Aquí tienes el enlace: {$appointment->meet_url}"
+            : '¿Todo listo? Accede desde la invitación enviada a tu correo electrónico.';
+        $chatwoot->send($conversation->chatwoot_conversation_id, $meetMsg);
+
+        return $meetMsg;
     }
 
     private function buildHandoffNote(BotConversation $conversation): string

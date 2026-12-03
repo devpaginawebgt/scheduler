@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\Appointment;
 use App\Models\BotConversation;
+use App\Models\BotMessage;
 use App\Models\Lead;
 use App\Models\Stage;
 use App\Services\CalendarService;
@@ -46,23 +47,29 @@ class ProcessFlowSubmissionJob implements ShouldQueue
             'scheduled_at' => $scheduledAt,
         ]);
 
-        $this->updateLead($appointment);
+        $conv = $this->updateLead($appointment);
 
         $eventLink = $this->createCalendarEvent($calendar, $appointment);
 
-        $chatwoot->send($this->chatwootConvId, $this->buildConfirmation(
-            (string) $scheduledAt,
-            $appointment->email,
-            $eventLink,
-        ));
+        $confirmation = $this->buildConfirmation((string) $scheduledAt, $appointment->email, $eventLink);
+        $chatwoot->send($this->chatwootConvId, $confirmation);
+
+        if ($conv) {
+            BotMessage::create([
+                'bot_conversation_id' => $conv->id,
+                'role' => 'bot',
+                'text' => $confirmation,
+                'category' => 'appointment_confirmation',
+            ]);
+        }
     }
 
-    private function updateLead(Appointment $appointment): void
+    private function updateLead(Appointment $appointment): ?BotConversation
     {
         $conv = BotConversation::where('chatwoot_conversation_id', $this->chatwootConvId)->first();
 
         if (! $conv) {
-            return;
+            return null;
         }
 
         $consent = $this->responseJson['acepta_mensajes'] ?? null;
@@ -70,12 +77,24 @@ class ProcessFlowSubmissionJob implements ShouldQueue
 
         $demoStageId = Stage::where('name', 'Demo')->value('id');
 
-        Lead::where('conversation_id', $conv->id)->update([
-            'name' => $this->responseJson['nombre'] ?? null ?: null,
+        $leadUpdates = [
             'company' => $appointment->company,
             'email' => $appointment->email,
             'appointment_id' => $appointment->id,
             'stage_id' => $demoStageId,
+        ];
+
+        if ($nombre = $this->responseJson['nombre'] ?? null) {
+            $leadUpdates['name'] = $nombre;
+        }
+
+        Lead::where('conversation_id', $conv->id)->update($leadUpdates);
+
+        BotMessage::create([
+            'bot_conversation_id' => $conv->id,
+            'role' => 'user',
+            'text' => $this->buildFlowResponseText($appointment),
+            'category' => 'flow_response',
         ]);
 
         if ($consentBool) {
@@ -84,6 +103,8 @@ class ProcessFlowSubmissionJob implements ShouldQueue
                 'messaging_consent_at' => now(),
             ]);
         }
+
+        return $conv;
     }
 
     private function createCalendarEvent(CalendarService $calendar, Appointment $appointment): ?string
@@ -151,15 +172,16 @@ class ProcessFlowSubmissionJob implements ShouldQueue
     {
         $tz = config('whatsapp.flow_timezone', 'America/Guatemala');
         $dt = CarbonImmutable::createFromFormat('Y-m-d\TH:i', $scheduledAt, $tz);
+        $firstName = $this->firstName();
 
         if (! $dt) {
-            return "Listo, {$this->name}. Tu demo ha sido agendada. Te esperamos pronto.";
+            return "Listo, {$firstName}. Tu demo ha sido agendada. Te esperamos pronto.";
         }
 
         $dateFmt = $dt->locale('es')->isoFormat('dddd D [de] MMMM');
         $timeFmt = $this->formatTime($dt);
 
-        $parts = ["Listo, {$this->name}. Tu demo quedó el {$dateFmt} a las {$timeFmt}."];
+        $parts = ["Listo, {$firstName}. Tu demo quedó el {$dateFmt} a las {$timeFmt}."];
 
         if ($email && $eventLink) {
             $parts[] = "Te enviamos la invitación a {$email} y aquí tienes el enlace de la demo: {$eventLink}.";
@@ -174,12 +196,47 @@ class ProcessFlowSubmissionJob implements ShouldQueue
         return implode(' ', $parts);
     }
 
+    private function buildFlowResponseText(Appointment $appointment): string
+    {
+        $tz = config('whatsapp.flow_timezone', 'America/Guatemala');
+        $lines = ['Respuesta de flow'];
+
+        if ($appointment->name) {
+            $lines[] = "Nombre: {$appointment->name}";
+        }
+        if ($appointment->company) {
+            $lines[] = "Empresa: {$appointment->company}";
+        }
+        if ($appointment->email) {
+            $lines[] = "Correo: {$appointment->email}";
+        }
+        if ($appointment->notes) {
+            $lines[] = "Mensajes por día: {$appointment->notes}";
+        }
+        if ($appointment->scheduled_at) {
+            $lines[] = 'Fecha agendada: '.$appointment->scheduled_at->shiftTimezone($tz)->format('d/m/Y H:i');
+        }
+
+        $consent = $this->responseJson['acepta_mensajes'] ?? null;
+        $consentBool = is_bool($consent) ? $consent : ($consent === 'true');
+        $lines[] = 'Acepta mensajes: '.($consentBool ? 'Sí' : 'No');
+
+        return implode("\n", $lines);
+    }
+
+    private function firstName(): string
+    {
+        $first = explode(' ', trim($this->name))[0] ?? '';
+
+        return preg_match('/^\p{L}/u', $first) ? $first : $this->name;
+    }
+
     private function formatTime(CarbonImmutable $dt): string
     {
-        $hour = (int) $dt->format('g');
+        $hour = (int) $dt->format('h');
         $minutes = $dt->format('i');
         $ampm = $dt->format('A') === 'AM' ? 'a. m.' : 'p. m.';
 
-        return "{$hour}:{$minutes} {$ampm}";
+        return "{$hour}:{$minutes} $ampm";
     }
 }
