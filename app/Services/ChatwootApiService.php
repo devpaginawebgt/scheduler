@@ -238,7 +238,7 @@ class ChatwootApiService
     {
         $params = [['type' => 'text', 'parameter_name' => 'nombre', 'text' => $nombre]];
         if ($email) {
-            $params[] = ['type' => 'text', 'parameter_name' => 'email', 'text' => $email];
+            $params[] = ['type' => 'text', 'parameter_name' => 'correo', 'text' => $email];
         }
 
         $this->sendTemplate($convId, $phone, 'scheduler_post_meeting', [

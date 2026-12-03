@@ -32,7 +32,7 @@ class SendConversationFollowUp extends Command
     {
         $hour = now()->hour;
 
-        return $hour >= 8 && $hour < 19;
+        return $hour >= 8 && $hour < 18;
     }
 
     private function send2hFollowUps(ChatwootApiService $chatwoot): void
@@ -185,7 +185,7 @@ class SendConversationFollowUp extends Command
                 $nombre = $this->firstName($appt->name);
                 $body = $nombre ? "Gracias por tu tiempo, {$nombre}." : 'Gracias por tu tiempo.';
                 if ($appt->email) {
-                    $body .= " Te enviamos la propuesta a {$appt->email}.";
+                    $body .= " Te enviaremos la propuesta a {$appt->email}.";
                 }
 
                 $lastAt = $appt->botConversation?->lastUserMessageAt();
