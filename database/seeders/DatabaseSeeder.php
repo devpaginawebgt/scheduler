@@ -27,6 +27,7 @@ class DatabaseSeeder extends Seeder
             StageSeeder::class,
             LeadSeeder::class,
             QuestionSeeder::class,
+            BotMetaSeeder::class,
         ]);
     }
 }
