@@ -19,8 +19,16 @@ class BotMeta extends Model
     /** Returns Collection keyed by code, valued by value — e.g. ['source_meta_ad' => 'Hola...'] */
     public static function allWithPrefix(string $prefix): Collection
     {
-        return Cache::remember("bot_meta:prefix:{$prefix}", 3600, fn () => static::where('code', 'like', $prefix.'%')->pluck('value', 'code')
-        );
+        $key = "bot_meta:prefix:{$prefix}";
+        $result = Cache::remember($key, 3600, fn () => static::where('code', 'like', $prefix.'%')->pluck('value', 'code'));
+
+        if (! $result instanceof Collection) {
+            Cache::forget($key);
+
+            return static::where('code', 'like', $prefix.'%')->pluck('value', 'code');
+        }
+
+        return $result;
     }
 
     protected static function booted(): void
