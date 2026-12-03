@@ -60,6 +60,12 @@
                 {{ $badgeLabel }}
             </span>
         @endif
+    @elseif ($stage->name === 'Cotizacion')
+        @if ($lead->quote_sent_at)
+            <span class="inline-block mt-1 text-[10px] font-medium bg-blue-500 text-white rounded-full px-1.5 py-px">
+                Cotización enviada
+            </span>
+        @endif
     @endif
 
     <p class="text-xs text-gray-400 mt-2">
@@ -72,6 +78,20 @@
                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
             </button>
             <button data-action-btn data-action="no-show" class="p-1.5 rounded-md bg-red-500 hover:bg-red-600 text-white text-xs font-medium transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+    @elseif ($stage->name === 'Cotizacion')
+        <div class="absolute bottom-3 right-3 flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+            @if (!$lead->quote_sent_at)
+                <button data-action-btn data-action="quote-sent" class="flex items-center gap-1 px-2 py-1 rounded-md bg-blue-500 hover:bg-blue-600 text-white text-xs font-medium transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                </button>
+            @endif
+            <button data-action-btn data-action="client" class="p-1.5 rounded-md bg-emerald-500 hover:bg-emerald-600 text-white transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+            <button data-action-btn data-action="no-client" class="p-1.5 rounded-md bg-red-500 hover:bg-red-600 text-white transition-colors">
                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
         </div>

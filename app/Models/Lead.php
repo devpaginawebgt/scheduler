@@ -19,6 +19,8 @@ class Lead extends Model
         'conversation_id',
         'stage_id',
         'appointment_id',
+        'quote_sent_at',
+        'resolved_at',
         'name',
         'company',
         'email',
@@ -27,7 +29,10 @@ class Lead extends Model
         'source',
     ];
 
-    protected $casts = [];
+    protected $casts = [
+        'quote_sent_at' => 'datetime',
+        'resolved_at' => 'datetime',
+    ];
 
     public function stage(): BelongsTo
     {

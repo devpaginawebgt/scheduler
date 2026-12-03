@@ -163,39 +163,63 @@ $(document).on('click', '[data-lead-card]', function () {
     openDrawer($(this).data('lead'));
 });
 
+function patchAndMoveCard($btn, $card, url, targetStage) {
+    $btn.prop('disabled', true).addClass('opacity-60 cursor-not-allowed');
+    const $fromCol = $card.closest('[data-stage]');
+    $.ajax({
+        url: url,
+        method: 'PATCH',
+        headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
+        success: function (data) {
+            const $toCol = $(`[data-stage="${targetStage}"]`);
+            $fromCol.find('[data-stage-count]').text(function (_, v) { return parseInt(v) - 1; });
+            $toCol.find('[data-stage-count]').text(function (_, v) { return parseInt(v) + 1; });
+            $card.fadeOut(200, function () {
+                $(this).remove();
+                const $newCard = $(data.html).hide();
+                $toCol.find('[data-stage-cards]').prepend($newCard);
+                $newCard.fadeIn(200);
+            });
+        },
+        error: function () {
+            $btn.prop('disabled', false).removeClass('opacity-60 cursor-not-allowed');
+        },
+    });
+}
+
+function patchAndReplaceCard($btn, $card, url) {
+    $btn.prop('disabled', true).addClass('opacity-60 cursor-not-allowed');
+    $.ajax({
+        url: url,
+        method: 'PATCH',
+        headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
+        success: function (data) {
+            const $newCard = $(data.html).hide();
+            $card.after($newCard);
+            $card.remove();
+            $newCard.fadeIn(200);
+        },
+        error: function () {
+            $btn.prop('disabled', false).removeClass('opacity-60 cursor-not-allowed');
+        },
+    });
+}
+
 $(document).on('click', '[data-action-btn]', function (e) {
     e.stopPropagation();
-    const $btn    = $(this);
-    const $card   = $btn.closest('[data-lead-card]');
-    const lead    = $card.data('lead');
-    const action  = $btn.data('action');
+    const $btn   = $(this);
+    const $card  = $btn.closest('[data-lead-card]');
+    const lead   = $card.data('lead');
+    const action = $btn.data('action');
 
     if (action === 'attend') {
-        $btn.prop('disabled', true).addClass('opacity-60 cursor-not-allowed');
-        const $fromCol = $card.closest('[data-stage]');
-        $.ajax({
-            url: `/dashboard/leads/${lead.id}/attend`,
-            method: 'PATCH',
-            headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
-            success: function (data) {
-                const $toCol = $('[data-stage="Cotizacion"]');
-
-                // Update counts
-                $fromCol.find('[data-stage-count]').text(function (_, v) { return parseInt(v) - 1; });
-                $toCol.find('[data-stage-count]').text(function (_, v) { return parseInt(v) + 1; });
-
-                // Swap card with server-rendered version in the target column
-                $card.fadeOut(200, function () {
-                    $(this).remove();
-                    const $newCard = $(data.html).hide();
-                    $toCol.find('[data-stage-cards]').prepend($newCard);
-                    $newCard.fadeIn(200);
-                });
-            },
-            error: function () {
-                $btn.prop('disabled', false).removeClass('opacity-60 cursor-not-allowed');
-            },
-        });
+        patchAndMoveCard($btn, $card, `/dashboard/leads/${lead.id}/attend`, 'Cotizacion');
+    } else if (action === 'quote-sent') {
+        patchAndReplaceCard($btn, $card, `/dashboard/leads/${lead.id}/quote-sent`);
+    } else if (action === 'client') {
+        patchAndMoveCard($btn, $card, `/dashboard/leads/${lead.id}/client`, 'Cliente');
+    } else if (action === 'no-client') {
+        patchAndMoveCard($btn, $card, `/dashboard/leads/${lead.id}/discard`, 'Descartado');
     } else if (action === 'no-show') {
         console.log('No-show lead:', lead);
     }

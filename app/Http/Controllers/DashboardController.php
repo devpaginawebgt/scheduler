@@ -64,4 +64,36 @@ class DashboardController extends Controller
 
         return response()->json(['html' => $html]);
     }
+
+    public function quoteSent(Lead $lead): JsonResponse
+    {
+        $lead->update(['quote_sent_at' => now()]);
+        $lead->load(['stage', 'conversation', 'appointment']);
+
+        $html = view('partials.lead-card', ['lead' => $lead, 'stage' => $lead->stage])->render();
+
+        return response()->json(['html' => $html]);
+    }
+
+    public function markAsClient(Lead $lead): JsonResponse
+    {
+        return $this->moveToStage($lead, 'Cliente');
+    }
+
+    public function discard(Lead $lead): JsonResponse
+    {
+        return $this->moveToStage($lead, 'Descartado');
+    }
+
+    private function moveToStage(Lead $lead, string $stageName): JsonResponse
+    {
+        $stage = Stage::where('name', $stageName)->firstOrFail();
+
+        $lead->update(['stage_id' => $stage->id, 'resolved_at' => now()]);
+        $lead->load(['conversation', 'appointment']);
+
+        $html = view('partials.lead-card', compact('lead', 'stage'))->render();
+
+        return response()->json(['html' => $html]);
+    }
 }

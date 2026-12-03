@@ -11,6 +11,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/leads/{lead}', [DashboardController::class, 'lead'])->name('dashboard.lead');
     Route::patch('/dashboard/leads/{lead}/attend', [DashboardController::class, 'attend'])->name('dashboard.lead.attend');
+    Route::patch('/dashboard/leads/{lead}/quote-sent', [DashboardController::class, 'quoteSent'])->name('dashboard.lead.quote-sent');
+    Route::patch('/dashboard/leads/{lead}/client', [DashboardController::class, 'markAsClient'])->name('dashboard.lead.client');
+    Route::patch('/dashboard/leads/{lead}/discard', [DashboardController::class, 'discard'])->name('dashboard.lead.discard');
 });
 
 Route::middleware('auth')->group(function () {
