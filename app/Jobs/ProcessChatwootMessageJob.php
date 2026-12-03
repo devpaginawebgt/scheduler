@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\Appointment;
 use App\Models\BotConversation;
 use App\Models\BotMessage;
+use App\Models\BotMeta;
 use App\Models\Lead;
 use App\Models\Stage;
 use App\Services\ChatwootApiService;
@@ -15,29 +16,6 @@ use Illuminate\Foundation\Queue\Queueable;
 class ProcessChatwootMessageJob implements ShouldQueue
 {
     use Queueable;
-
-    private const HISTORY_MAX = 12;
-
-    private const MAX_MSG_LEN = 600;
-
-    private const MAX_BOT_MSGS = 12;
-
-    private const BUTTON_AGENDAR_DEMO = 'Agendar demo';
-
-    private const BUTTON_CAMBIAR_HORARIO = 'Cambiar horario';
-
-    private const BUTTON_ESCRIBIR_MANANA = 'Sí, escríbeme mañana';
-
-    private const BUTTON_CONFIRMAR_DEMO = 'Sí, me conecto';
-
-    private const BUTTON_ENTRAR_A_DEMO = 'Entrar a la demo';
-
-    private const SOURCES = [
-        'Hola, vi su anuncio y quiero saber cómo responder más rápido en WhatsApp.' => 'meta_ad',
-        'Hola, vengo de la página y quiero agendar una demo de PWG Responde.' => 'landing_demo',
-        'Hola, ya vi la página y tengo una pregunta' => 'landing_question',
-        'Hola, quiero información sobre los precios de PWG Responde.' => 'landing_price',
-    ];
 
     public function __construct(
         private readonly int $chatwootConvId,
@@ -57,8 +35,8 @@ class ProcessChatwootMessageJob implements ShouldQueue
             return;
         }
 
-        if (mb_strlen($this->text) > self::MAX_MSG_LEN) {
-            $chatwoot->send($this->chatwootConvId, 'Para continuar ayudándote con tu solicitud, te pondré en contacto con uno de nuestros agentes.');
+        if (mb_strlen($this->text) > (int) BotMeta::get('bot_max_msg_len', 600)) {
+            $chatwoot->send($this->chatwootConvId, BotMeta::get('msg_too_long'));
             $handoffNote = $this->buildHandoffNote($conversation);
             $chatwoot->send($this->chatwootConvId, $handoffNote, private: true);
             BotMessage::create(['bot_conversation_id' => $conversation->id, 'role' => 'bot', 'text' => $handoffNote, 'category' => 'private']);
@@ -70,8 +48,8 @@ class ProcessChatwootMessageJob implements ShouldQueue
 
         $botMsgCount = $conversation->messages()->where('role', 'bot')->count();
 
-        if ($botMsgCount >= self::MAX_BOT_MSGS) {
-            $chatwoot->send($this->chatwootConvId, 'Para dar seguimiento a tu solicitud, te comunicaré con uno de nuestros agentes.');
+        if ($botMsgCount >= (int) BotMeta::get('bot_max_bot_msgs', 12)) {
+            $chatwoot->send($this->chatwootConvId, BotMeta::get('msg_limit_reached'));
             $handoffNote = $this->buildHandoffNote($conversation);
             $chatwoot->send($this->chatwootConvId, $handoffNote, private: true);
             BotMessage::create(['bot_conversation_id' => $conversation->id, 'role' => 'bot', 'text' => $handoffNote, 'category' => 'private']);
@@ -81,12 +59,14 @@ class ProcessChatwootMessageJob implements ShouldQueue
             return;
         }
 
-        if ($this->handleButtonReply($conversation, $chatwoot)) {
+        $buttonKey = $this->resolveButtonKey();
+
+        if ($this->handleButtonReply($buttonKey, $conversation, $chatwoot)) {
             return;
         }
 
         if (! $conversation->origin) {
-            $detected = self::SOURCES[$this->text] ?? null;
+            $detected = $this->resolveSourceOrigin();
             if ($detected) {
                 $conversation->update(['origin' => $detected]);
             }
@@ -117,7 +97,7 @@ class ProcessChatwootMessageJob implements ShouldQueue
 
         $history = $conversation->messages()
             ->latest()
-            ->limit(self::HISTORY_MAX)
+            ->limit((int) BotMeta::get('bot_history_max', 12))
             ->get()
             ->reverse()
             ->map(fn (BotMessage $m) => ['role' => $m->role, 'text' => $m->text])
@@ -160,14 +140,28 @@ class ProcessChatwootMessageJob implements ShouldQueue
         ]);
     }
 
-    private function handleButtonReply(BotConversation $conversation, ChatwootApiService $chatwoot): bool
+    /** Returns the bot_meta code (e.g. 'button_agendar_demo') matching the incoming text, or null. */
+    private function resolveButtonKey(): ?string
     {
-        $botReply = match ($this->text) {
-            self::BUTTON_AGENDAR_DEMO,
-            self::BUTTON_CAMBIAR_HORARIO => $this->sendFlowButtonReply($conversation, $chatwoot),
-            self::BUTTON_ESCRIBIR_MANANA => $this->saveMessagingConsent($conversation, $chatwoot),
-            self::BUTTON_CONFIRMAR_DEMO => $this->saveAppointmentConfirmation($conversation, $chatwoot),
-            self::BUTTON_ENTRAR_A_DEMO => $this->sendDemoMeetingInfo($conversation, $chatwoot),
+        return BotMeta::allWithPrefix('button_')->flip()->get($this->text);
+    }
+
+    /** Returns the origin code (e.g. 'meta_ad') if the incoming text matches a source_ entry, or null. */
+    private function resolveSourceOrigin(): ?string
+    {
+        $match = BotMeta::allWithPrefix('source_')->search($this->text);
+
+        return $match !== false ? substr($match, strlen('source_')) : null;
+    }
+
+    private function handleButtonReply(?string $buttonKey, BotConversation $conversation, ChatwootApiService $chatwoot): bool
+    {
+        $botReply = match ($buttonKey) {
+            'button_agendar_demo',
+            'button_cambiar_horario' => $this->sendFlowButtonReply($conversation, $chatwoot),
+            'button_escribir_manana' => $this->saveMessagingConsent($conversation, $chatwoot),
+            'button_confirmar_demo' => $this->saveAppointmentConfirmation($conversation, $chatwoot),
+            'button_entrar_a_demo' => $this->sendDemoMeetingInfo($conversation, $chatwoot),
             default => null,
         };
 
@@ -181,7 +175,7 @@ class ProcessChatwootMessageJob implements ShouldQueue
             'follow_up_3d_sent_at' => null,
         ]);
 
-        if ($this->text === self::BUTTON_ESCRIBIR_MANANA) {
+        if ($buttonKey === 'button_escribir_manana') {
             BotMessage::create([
                 'bot_conversation_id' => $conversation->id,
                 'role' => 'bot',
@@ -222,7 +216,7 @@ class ProcessChatwootMessageJob implements ShouldQueue
             'messaging_consent_at' => now(),
         ]);
 
-        $body = 'Perfecto, te escribo mañana. Mientras tanto, el botón queda disponible si decides agendar antes.';
+        $body = BotMeta::get('msg_messaging_consent');
 
         $chatwoot->sendFlowButton($conversation->chatwoot_conversation_id, $this->phone, $body);
 
@@ -239,9 +233,11 @@ class ProcessChatwootMessageJob implements ShouldQueue
         }
 
         $appointment->update(['confirmed_at' => now()]);
+
         $meetMsg = $appointment->meet_url
-            ? "¡Perfecto! Te esperamos. Aquí tienes el enlace: {$appointment->meet_url}"
-            : '¡Perfecto! Te esperamos en la demo.';
+            ? str_replace('{meet_url}', $appointment->meet_url, BotMeta::get('msg_appointment_confirmed_with_link'))
+            : BotMeta::get('msg_appointment_confirmed_no_link');
+
         $chatwoot->send($conversation->chatwoot_conversation_id, $meetMsg);
 
         return $meetMsg;
@@ -257,8 +253,9 @@ class ProcessChatwootMessageJob implements ShouldQueue
         }
 
         $meetMsg = $appointment->meet_url
-            ? "¿Todo listo? Aquí tienes el enlace: {$appointment->meet_url}"
-            : '¿Todo listo? Accede desde la invitación enviada a tu correo electrónico.';
+            ? str_replace('{meet_url}', $appointment->meet_url, BotMeta::get('msg_demo_link'))
+            : BotMeta::get('msg_demo_no_link');
+
         $chatwoot->send($conversation->chatwoot_conversation_id, $meetMsg);
 
         return $meetMsg;
@@ -307,13 +304,13 @@ class ProcessChatwootMessageJob implements ShouldQueue
 
         if ($hasAppointment) {
             return $duringHours
-                ? 'Un agente te responde en unos minutos.'
-                : 'Nuestro equipo te escribe mañana a primera hora.';
+                ? BotMeta::get('msg_handoff_during_hours_with_appt')
+                : BotMeta::get('msg_handoff_after_hours_with_appt');
         }
 
         return $duringHours
-            ? 'Un agente te responde en unos minutos. Mientras tanto, si quieres, deja agendada tu demo.'
-            : 'Nuestro equipo te escribe mañana a primera hora. Mientras tanto, ¿quieres dejar agendada tu demo?';
+            ? BotMeta::get('msg_handoff_during_hours_no_appt')
+            : BotMeta::get('msg_handoff_after_hours_no_appt');
     }
 
     private function firstNameOnly(string $name): string
