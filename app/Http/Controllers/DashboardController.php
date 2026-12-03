@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BotConversation;
 use App\Models\Lead;
 use App\Models\Stage;
+use App\Services\ChatwootApiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
@@ -49,12 +51,20 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function attend(Lead $lead): JsonResponse
+    public function attend(Lead $lead, ChatwootApiService $chatwoot): JsonResponse
     {
         $stage = Stage::where('name', 'Cotizacion')->firstOrFail();
 
         $lead->update(['stage_id' => $stage->id]);
         $lead->appointment?->update(['attended_at' => now()]);
+
+        if ($lead->appointment) {
+            $conv = BotConversation::where('chatwoot_conversation_id', $lead->appointment->chatwoot_conversation_id)->first();
+            if ($conv && ! $conv->isHandedOff()) {
+                $chatwoot->handoff($lead->appointment->chatwoot_conversation_id, 'Demo atendida.');
+                $conv->update(['state' => 'handoff']);
+            }
+        }
 
         Log::info('Lead marked as attended', ['lead_id' => $lead->id, 'appointment_id' => $lead->appointment_id]);
 
