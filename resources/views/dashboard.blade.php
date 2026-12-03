@@ -17,8 +17,7 @@
                         @php
                             $leadJson = json_encode([
                                 'id'            => $lead->id,
-                                'display_name'  => $lead->name ?? $lead->whatsapp_name,
-                                'whatsapp_name' => $lead->whatsapp_name,
+                                'display_name'  => $lead->name,
                                 'phone'         => $lead->phone,
                                 'name'          => $lead->name,
                                 'company'       => $lead->company,
@@ -33,13 +32,12 @@
                         <div class="group relative {{ $stage->card_class }} rounded-xl p-4 shadow-sm border cursor-pointer select-none"
                              data-lead-card
                              data-lead="{{ $leadJson }}">
-                            <p class="text-sm font-medium text-gray-900 truncate">
-                                {{ $lead->name ?? $lead->whatsapp_name }}
+                            <p class="text-xs text-gray-400 mt-0.5">
+                                <span class="text-sm font-medium text-gray-900 truncate">{{ $lead->name }}&nbsp;</span>
+                                @if ($lead->company)
+                                    <span class="">·&nbsp; {{ $lead->company }}</span>
+                                @endif
                             </p>
-
-                            @if ($lead->company)
-                                <p class="text-xs text-gray-500 mt-0.5 truncate">{{ $lead->company }}</p>
-                            @endif
 
                             {{-- Badges by stage --}}
 
@@ -57,9 +55,25 @@
                                         default                                             => 'bg-zinc-400',
                                     };
                                 @endphp
-                                @if ($lead->conversation?->follow_up_2h_sent_at)
+                                @if ($hasFollowUp)
                                     <span class="inline-block mt-1 text-[10px] font-medium {{ $badgeBgColor }} text-white rounded-full px-1.5 py-px">
                                         Sin respuesta
+                                    </span>
+                                @else
+                                    <span class="inline-block mt-1 text-[10px] font-medium bg-sky-600 text-white rounded-full px-1.5 py-px">
+                                        Chat con bot
+                                    </span>
+                                @endif
+                            @elseif ($stage->name === 'Demo')
+                                @php
+                                    $isConfirmed  = $lead->appointment?->confirmed_at !== null;
+                                    $badgeBgColor = $isConfirmed ? 'bg-green-600' : 'bg-orange-400';
+                                    $badgeLabel   = $isConfirmed ? 'Confirmada'   : 'Sin confirmar';
+                                    $isPending    = $lead->appointment?->scheduled_at?->isFuture();
+                                @endphp
+                                @if ($isPending)
+                                    <span class="inline-block mt-1 text-[10px] font-medium {{ $badgeBgColor }} text-white rounded-full px-1.5 py-px">
+                                        {{ $badgeLabel }}
                                     </span>
                                 @endif
                             @endif
@@ -92,7 +106,7 @@
 
     {{-- Lead Drawer --}}
     <div id="lead-drawer"
-         class="fixed inset-y-0 right-0 w-96 bg-white shadow-2xl z-50 flex flex-col translate-x-full transition-transform duration-300 ease-in-out">
+         class="fixed inset-y-0 right-0 w-120 bg-white shadow-2xl z-50 flex flex-col translate-x-full transition-transform duration-300 ease-in-out">
 
         {{-- Header --}}
         <div class="flex items-start justify-between px-6 py-4 border-b border-gray-100 shrink-0">

@@ -29,6 +29,7 @@ class DashboardController extends Controller
 
             $appointment = [
                 'scheduled_at' => $appt->scheduled_at?->shiftTimezone($tz)->locale('es')->isoFormat('dddd D [de] MMMM [a las] H:mm'),
+                'scheduled_at_iso' => $appt->scheduled_at?->shiftTimezone($tz)->toIso8601String(),
                 'confirmed' => ! is_null($appt->confirmed_at),
                 'meet_url' => $appt->meet_url,
                 'notes' => $appt->notes,

@@ -45,9 +45,9 @@ const stageColors = {
 
 function buildDrawerRow(label, value) {
     if (value === null || value === undefined || value === '') return null;
-    return $('<div>').addClass('flex flex-col gap-0.5').append(
+    return $('<div>').addClass('flex flex-col gap-0.5 min-w-0').append(
         $('<span>').addClass('text-xs text-gray-400').text(label),
-        $('<span>').addClass('text-sm text-gray-800').text(value)
+        $('<span>').addClass('text-sm text-gray-800 break-all').text(value)
     );
 }
 
@@ -58,15 +58,18 @@ function buildSection(title) {
 }
 
 function renderAppointment($body, appt) {
+    const isPending   = appt.scheduled_at_iso && new Date(appt.scheduled_at_iso) > new Date();
     const statusClass = appt.confirmed ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700';
     const statusText  = appt.confirmed ? 'Confirmada' : 'Sin confirmar';
 
-    const $section = $('<div>').addClass('pt-4 border-t border-gray-100 flex flex-col gap-3').append(
-        $('<div>').addClass('flex items-center gap-2').append(
-            $('<p>').addClass('text-xs font-semibold text-gray-700 uppercase tracking-wide').text('Demo agendada'),
-            $('<span>').addClass(`text-xs font-medium px-2 py-0.5 rounded-full ${statusClass}`).text(statusText)
-        )
+    const $header = $('<div>').addClass('flex items-center gap-2').append(
+        $('<p>').addClass('text-xs font-semibold text-gray-700 uppercase tracking-wide').text('Demo agendada')
     );
+    if (isPending) {
+        $header.append($('<span>').addClass(`text-xs font-medium px-2 py-0.5 rounded-full ${statusClass}`).text(statusText));
+    }
+
+    const $section = $('<div>').addClass('pt-4 border-t border-gray-100 flex flex-col gap-3').append($header);
 
     const $apptGrid = $('<div>').addClass('grid grid-cols-2 gap-x-4 gap-y-3');
     const apptRows = [
@@ -97,7 +100,7 @@ function renderMessages($body, messages) {
     if (!messages || messages.length === 0) return;
 
     const $section = buildSection('Historial de mensajes');
-    const $feed = $('<div>').addClass('flex flex-col gap-2');
+    const $feed = $('<div>').addClass('flex flex-col gap-2 max-h-108 overflow-y-auto pr-1');
 
     messages.forEach(msg => {
         const isUser = msg.role === 'user';
