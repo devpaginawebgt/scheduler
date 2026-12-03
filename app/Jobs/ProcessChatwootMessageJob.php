@@ -105,7 +105,7 @@ class ProcessChatwootMessageJob implements ShouldQueue
             ->all();
 
         $hasAppointment = $conversation->hasAppointment();
-        $result = $gemini->classify($history, $this->firstNameOnly($this->name), $conversation->origin ?? '', $hasAppointment);
+        $result = $gemini->classify($history, $this->firstNameOnly($this->name), $conversation->origin ?? '', $hasAppointment, $this->chatwootConvId);
         $categoria = $result['categoria'];
         $mensaje = $result['mensaje'];
 

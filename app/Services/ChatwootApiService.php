@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ApiLog;
 use App\Models\BotMeta;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -29,22 +30,43 @@ class ChatwootApiService
         return (int) BotMeta::get('chatwoot_http_timeout_seconds', 10);
     }
 
+    private function logApi(string $service, string $type, int $convId, ?string $phone, int $statusCode, bool $success, ?array $payload, ?array $responseBody, ?string $error = null): void
+    {
+        ApiLog::create([
+            'service' => $service,
+            'type' => $type,
+            'chatwoot_conversation_id' => $convId,
+            'phone' => $phone,
+            'status_code' => $statusCode,
+            'success' => $success,
+            'payload' => $payload,
+            'response_body' => $responseBody,
+            'error' => $error,
+        ]);
+    }
+
     public function send(int $chatwootConvId, string $text, bool $private = false): void
     {
+        $payload = [
+            'content' => $text,
+            'message_type' => 'outgoing',
+            'private' => $private,
+        ];
+
         $response = Http::withHeaders($this->headers())
             ->timeout($this->timeout())
-            ->post("{$this->baseUrl()}/conversations/{$chatwootConvId}/messages", [
-                'content' => $text,
-                'message_type' => 'outgoing',
-                'private' => $private,
-            ]);
+            ->post("{$this->baseUrl()}/conversations/{$chatwootConvId}/messages", $payload);
 
-        if ($response->failed()) {
+        $success = ! $response->failed();
+
+        if (! $success) {
             Log::error('ChatwootApiService: failed to send message', [
                 'conv_id' => $chatwootConvId,
                 'status' => $response->status(),
             ]);
         }
+
+        $this->logApi('chatwoot', 'send_message', $chatwootConvId, null, $response->status(), $success, $payload, $response->json(), $success ? null : $response->body());
     }
 
     public function sendFlowButton(int $chatwootConvId, string $recipientPhone, ?string $bodyText = null): void
@@ -57,29 +79,33 @@ class ChatwootApiService
         $body = $bodyText ?? BotMeta::get('msg_flow_button_default_body');
         $ctaLabel = BotMeta::get('button_agendar_demo');
 
-        $response = Http::withToken($accessToken)
-            ->timeout($this->timeout())
-            ->post("https://graph.facebook.com/{$version}/{$phoneNumberId}/messages", [
-                'messaging_product' => 'whatsapp',
-                'to' => $recipientPhone,
-                'type' => 'interactive',
-                'interactive' => [
-                    'type' => 'flow',
-                    'body' => ['text' => $body],
-                    'action' => [
-                        'name' => 'flow',
-                        'parameters' => [
-                            'flow_message_version' => BotMeta::get('whatsapp_flow_message_version', '3'),
-                            'flow_token' => 'conv_'.$chatwootConvId,
-                            'flow_id' => $flowId,
-                            'flow_cta' => $ctaLabel,
-                            'flow_action' => 'data_exchange',
-                        ],
+        $payload = [
+            'messaging_product' => 'whatsapp',
+            'to' => $recipientPhone,
+            'type' => 'interactive',
+            'interactive' => [
+                'type' => 'flow',
+                'body' => ['text' => $body],
+                'action' => [
+                    'name' => 'flow',
+                    'parameters' => [
+                        'flow_message_version' => BotMeta::get('whatsapp_flow_message_version', '3'),
+                        'flow_token' => 'conv_'.$chatwootConvId,
+                        'flow_id' => $flowId,
+                        'flow_cta' => $ctaLabel,
+                        'flow_action' => 'data_exchange',
                     ],
                 ],
-            ]);
+            ],
+        ];
 
-        if ($response->failed()) {
+        $response = Http::withToken($accessToken)
+            ->timeout($this->timeout())
+            ->post("https://graph.facebook.com/{$version}/{$phoneNumberId}/messages", $payload);
+
+        $success = ! $response->failed();
+
+        if (! $success) {
             Log::error('ChatwootApiService: failed to send flow button via WhatsApp API', [
                 'conv_id' => $chatwootConvId,
                 'phone' => $recipientPhone,
@@ -89,6 +115,8 @@ class ChatwootApiService
         } else {
             $this->send($chatwootConvId, "{$body} [{$ctaLabel}]", private: true);
         }
+
+        $this->logApi('whatsapp', 'send_flow_button', $chatwootConvId, $recipientPhone, $response->status(), $success, $payload, $response->json(), $success ? null : $response->body());
     }
 
     public function sendFollowUp2h(int $chatwootConvId, string $recipientPhone, string $body): void
@@ -100,25 +128,29 @@ class ChatwootApiService
         $btnAgendar = BotMeta::get('button_agendar_demo');
         $btnManana = BotMeta::get('button_escribir_manana');
 
-        $response = Http::withToken($accessToken)
-            ->timeout($this->timeout())
-            ->post("https://graph.facebook.com/{$version}/{$phoneNumberId}/messages", [
-                'messaging_product' => 'whatsapp',
-                'to' => $recipientPhone,
-                'type' => 'interactive',
-                'interactive' => [
-                    'type' => 'button',
-                    'body' => ['text' => $body],
-                    'action' => [
-                        'buttons' => [
-                            ['type' => 'reply', 'reply' => ['id' => 'agendar_demo', 'title' => $btnAgendar]],
-                            ['type' => 'reply', 'reply' => ['id' => 'escribir_manana', 'title' => $btnManana]],
-                        ],
+        $payload = [
+            'messaging_product' => 'whatsapp',
+            'to' => $recipientPhone,
+            'type' => 'interactive',
+            'interactive' => [
+                'type' => 'button',
+                'body' => ['text' => $body],
+                'action' => [
+                    'buttons' => [
+                        ['type' => 'reply', 'reply' => ['id' => 'agendar_demo', 'title' => $btnAgendar]],
+                        ['type' => 'reply', 'reply' => ['id' => 'escribir_manana', 'title' => $btnManana]],
                     ],
                 ],
-            ]);
+            ],
+        ];
 
-        if ($response->failed()) {
+        $response = Http::withToken($accessToken)
+            ->timeout($this->timeout())
+            ->post("https://graph.facebook.com/{$version}/{$phoneNumberId}/messages", $payload);
+
+        $success = ! $response->failed();
+
+        if (! $success) {
             Log::error('ChatwootApiService: failed to send 2h follow-up', [
                 'conv_id' => $chatwootConvId,
                 'phone' => $recipientPhone,
@@ -128,6 +160,8 @@ class ChatwootApiService
         } else {
             $this->send($chatwootConvId, "{$body} [{$btnAgendar} | {$btnManana}]", private: true);
         }
+
+        $this->logApi('whatsapp', 'send_follow_up_2h', $chatwootConvId, $recipientPhone, $response->status(), $success, $payload, $response->json(), $success ? null : $response->body());
     }
 
     public function sendReminderButtons(int $convId, string $phone, string $body, ?string $meetUrl = null): void
@@ -146,18 +180,22 @@ class ChatwootApiService
             ['type' => 'reply', 'reply' => ['id' => 'entrar_a_demo', 'title' => $btnEntrar]],
         ];
 
+        $payload = [
+            'messaging_product' => 'whatsapp',
+            'to' => $phone,
+            'type' => 'interactive',
+            'interactive' => [
+                'type' => 'button',
+                'body' => ['text' => $body],
+                'action' => ['buttons' => $buttons],
+            ],
+        ];
+
         $response = Http::withToken($accessToken)
             ->timeout($this->timeout())
-            ->post("https://graph.facebook.com/{$version}/{$phoneId}/messages", [
-                'messaging_product' => 'whatsapp',
-                'to' => $phone,
-                'type' => 'interactive',
-                'interactive' => [
-                    'type' => 'button',
-                    'body' => ['text' => $body],
-                    'action' => ['buttons' => $buttons],
-                ],
-            ]);
+            ->post("https://graph.facebook.com/{$version}/{$phoneId}/messages", $payload);
+
+        $success = ! $response->failed();
 
         Log::debug('ChatwootApiService: reminder buttons response', [
             'conv_id' => $convId,
@@ -165,7 +203,7 @@ class ChatwootApiService
             'body' => $response->body(),
         ]);
 
-        if ($response->failed()) {
+        if (! $success) {
             Log::error('ChatwootApiService: failed to send reminder buttons', [
                 'conv_id' => $convId,
                 'phone' => $phone,
@@ -179,6 +217,8 @@ class ChatwootApiService
 
             $this->send($convId, $note, private: true);
         }
+
+        $this->logApi('whatsapp', 'send_reminder_buttons', $convId, $phone, $response->status(), $success, $payload, $response->json(), $success ? null : $response->body());
     }
 
     public function sendFollowUp22hTemplate(int $convId, string $phone, string $nombre): void
@@ -278,7 +318,7 @@ class ChatwootApiService
         $accessToken = config('whatsapp.access_token');
         $lang = BotMeta::get('whatsapp_template_language', 'es');
 
-        Log::info('Whatsapp template http request structure', [
+        $payload = [
             'messaging_product' => 'whatsapp',
             'to' => $phone,
             'type' => 'template',
@@ -287,20 +327,15 @@ class ChatwootApiService
                 'language' => ['code' => $lang],
                 'components' => $components,
             ],
-        ]);
+        ];
+
+        Log::info('Whatsapp template http request structure', $payload);
 
         $response = Http::withToken($accessToken)
             ->timeout($this->timeout())
-            ->post("https://graph.facebook.com/{$version}/{$phoneId}/messages", [
-                'messaging_product' => 'whatsapp',
-                'to' => $phone,
-                'type' => 'template',
-                'template' => [
-                    'name' => $templateName,
-                    'language' => ['code' => $lang],
-                    'components' => $components,
-                ],
-            ]);
+            ->post("https://graph.facebook.com/{$version}/{$phoneId}/messages", $payload);
+
+        $success = ! $response->failed();
 
         Log::debug('ChatwootApiService: template response', [
             'template' => $templateName,
@@ -309,7 +344,7 @@ class ChatwootApiService
             'body' => $response->body(),
         ]);
 
-        if ($response->failed()) {
+        if (! $success) {
             Log::error('ChatwootApiService: failed to send template', [
                 'template' => $templateName,
                 'conv_id' => $convId,
@@ -320,6 +355,8 @@ class ChatwootApiService
         } else {
             $this->send($convId, "[Template: {$templateName}]", private: true);
         }
+
+        $this->logApi('whatsapp', "send_template:{$templateName}", $convId, $phone, $response->status(), $success, $payload, $response->json(), $success ? null : $response->body());
     }
 
     public function handoff(int $chatwootConvId, ?string $note = null): void
@@ -330,11 +367,13 @@ class ChatwootApiService
 
         $this->addLabel($chatwootConvId, BotMeta::get('chatwoot_handoff_label', 'bot-handoff'));
 
-        Http::withHeaders($this->headers())
+        $payload = ['status' => 'open'];
+
+        $response = Http::withHeaders($this->headers())
             ->timeout($this->timeout())
-            ->patch("{$this->baseUrl()}/conversations/{$chatwootConvId}", [
-                'status' => 'open',
-            ]);
+            ->patch("{$this->baseUrl()}/conversations/{$chatwootConvId}", $payload);
+
+        $this->logApi('chatwoot', 'handoff', $chatwootConvId, null, $response->status(), ! $response->failed(), $payload, $response->json(), $response->failed() ? $response->body() : null);
     }
 
     private function addLabel(int $chatwootConvId, string $label): void
@@ -346,10 +385,12 @@ class ChatwootApiService
         $existing = $response->json('payload', []);
         $labels = array_unique([...$existing, $label]);
 
-        Http::withHeaders($this->headers())
+        $payload = ['labels' => $labels];
+
+        $response = Http::withHeaders($this->headers())
             ->timeout($this->timeout())
-            ->post("{$this->baseUrl()}/conversations/{$chatwootConvId}/labels", [
-                'labels' => $labels,
-            ]);
+            ->post("{$this->baseUrl()}/conversations/{$chatwootConvId}/labels", $payload);
+
+        $this->logApi('chatwoot', 'add_labels', $chatwootConvId, null, $response->status(), ! $response->failed(), $payload, $response->json(), $response->failed() ? $response->body() : null);
     }
 }

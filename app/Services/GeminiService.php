@@ -3,13 +3,14 @@
 namespace App\Services;
 
 use App\Models\BotMeta;
+use App\Models\GeminiLog;
 use App\Models\Question;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class GeminiService
 {
-    public function classify(array $history, string $name = '', string $origin = '', bool $hasAppointment = false): array
+    public function classify(array $history, string $name = '', string $origin = '', bool $hasAppointment = false, ?int $chatwootConvId = null): array
     {
         $model = config('chatwoot.gemini_model', 'gemini-3.5-flash-lite');
         $apiKey = config('chatwoot.gemini_api_key');
@@ -65,7 +66,9 @@ class GeminiService
 
         $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
 
+        $startMs = (int) round(microtime(true) * 1000);
         $response = Http::timeout((int) BotMeta::get('gemini_timeout_seconds', 15))->post($url, $body);
+        $durationMs = (int) round(microtime(true) * 1000) - $startMs;
 
         if ($response->failed()) {
             Log::error('GeminiService: HTTP error', [
@@ -73,14 +76,34 @@ class GeminiService
                 'body' => $response->body(),
             ]);
 
+            GeminiLog::create([
+                'chatwoot_conversation_id' => $chatwootConvId,
+                'model' => $model,
+                'duration_ms' => $durationMs,
+                'success' => false,
+                'error' => "HTTP {$response->status()}: {$response->body()}",
+            ]);
+
             return $this->fallback();
         }
 
         $data = $response->json();
         $text = $data['candidates'][0]['content']['parts'][0]['text'] ?? null;
+        $inputTokens = $data['usageMetadata']['promptTokenCount'] ?? null;
+        $outputTokens = $data['usageMetadata']['candidatesTokenCount'] ?? null;
 
         if (! $text) {
             Log::warning('GeminiService: empty response', ['data' => $data]);
+
+            GeminiLog::create([
+                'chatwoot_conversation_id' => $chatwootConvId,
+                'model' => $model,
+                'input_tokens' => $inputTokens,
+                'output_tokens' => $outputTokens,
+                'duration_ms' => $durationMs,
+                'success' => false,
+                'error' => 'Empty response from Gemini',
+            ]);
 
             return $this->fallback();
         }
@@ -90,8 +113,28 @@ class GeminiService
         if (! is_array($decoded) || empty($decoded['categoria']) || empty($decoded['mensaje'])) {
             Log::warning('GeminiService: unexpected JSON', ['text' => $text]);
 
+            GeminiLog::create([
+                'chatwoot_conversation_id' => $chatwootConvId,
+                'model' => $model,
+                'input_tokens' => $inputTokens,
+                'output_tokens' => $outputTokens,
+                'duration_ms' => $durationMs,
+                'success' => false,
+                'error' => "Unexpected JSON: {$text}",
+            ]);
+
             return $this->fallback();
         }
+
+        GeminiLog::create([
+            'chatwoot_conversation_id' => $chatwootConvId,
+            'model' => $model,
+            'categoria' => $decoded['categoria'],
+            'input_tokens' => $inputTokens,
+            'output_tokens' => $outputTokens,
+            'duration_ms' => $durationMs,
+            'success' => true,
+        ]);
 
         return [
             'categoria' => $decoded['categoria'],
