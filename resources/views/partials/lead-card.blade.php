@@ -25,6 +25,18 @@
 
     {{-- Badges by stage --}}
 
+    @if (in_array($stage->name, ['Nueva', 'Demo']))
+        @if ($lead->conversation?->state === 'handoff')
+            <span class="inline-block mt-1 text-[10px] font-medium bg-purple-500 text-white rounded-full px-1.5 py-px">
+                Handoff
+            </span>
+        @else
+            <span class="inline-block mt-1 text-[10px] font-medium bg-sky-600 text-white rounded-full px-1.5 py-px">
+                Chat con bot
+            </span>
+        @endif
+    @endif
+
     @if ($stage->name === 'Nueva')
         @php
             $hasFollowUp = (
@@ -42,10 +54,6 @@
         @if ($hasFollowUp)
             <span class="inline-block mt-1 text-[10px] font-medium {{ $badgeBgColor }} text-white rounded-full px-1.5 py-px">
                 Sin respuesta
-            </span>
-        @else
-            <span class="inline-block mt-1 text-[10px] font-medium bg-sky-600 text-white rounded-full px-1.5 py-px">
-                Chat con bot
             </span>
         @endif
     @elseif ($stage->name === 'Demo')
