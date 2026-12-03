@@ -11,8 +11,8 @@ class LeadSeeder extends Seeder
     public function run(): void
     {
         $stages = [
-            ['name' => 'Nueva',      'count' => 2, 'details' => false],
-            ['name' => 'Demo',       'count' => 2, 'details' => true],
+            ['name' => 'Nueva',      'count' => 1, 'details' => false],
+            ['name' => 'Demo',       'count' => 1, 'details' => true],
             ['name' => 'Cotizacion', 'count' => 1, 'details' => true],
             ['name' => 'Cliente',    'count' => 1, 'details' => true],
             ['name' => 'Descartado', 'count' => 1, 'details' => true],

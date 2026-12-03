@@ -15,7 +15,6 @@ class Lead extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'whatsapp_name',
         'phone',
         'conversation_id',
         'stage_id',
@@ -48,5 +47,12 @@ class Lead extends Model
     public function seguimientos(): HasMany
     {
         return $this->hasMany(Seguimiento::class);
+    }
+
+    public function firstName(): string
+    {
+        $first = explode(' ', trim($this->name))[0] ?? '';
+
+        return preg_match('/^\p{L}/u', $first) ? $first : $this->name;
     }
 }
