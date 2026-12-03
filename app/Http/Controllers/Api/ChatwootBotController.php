@@ -17,16 +17,16 @@ class ChatwootBotController extends Controller
     {
         $payload = $request->json()->all();
 
-        // Log::debug('Chatwoot webhook received', [
-        //     'event' => $payload['event'] ?? null,
-        //     'message_type' => $payload['message_type'] ?? null,
-        //     'private' => $payload['private'] ?? null,
-        //     'content' => mb_substr($payload['content'] ?? '', 0, 100),
-        //     'content_type' => $payload['content_type'] ?? null,
-        //     'content_attributes' => $payload['content_attributes'] ?? null,
-        //     'conv_id' => $payload['conversation']['id'] ?? $payload['id'] ?? null,
-        //     'sender' => $payload['sender']['name'] ?? null,
-        // ]);
+        Log::debug('Chatwoot webhook received', [
+            'event' => $payload['event'] ?? null,
+            'message_type' => $payload['message_type'] ?? null,
+            'private' => $payload['private'] ?? null,
+            'content' => mb_substr($payload['content'] ?? '', 0, 100),
+            'content_type' => $payload['content_type'] ?? null,
+            'content_attributes' => $payload['content_attributes'] ?? null,
+            'conv_id' => $payload['conversation']['id'] ?? $payload['id'] ?? null,
+            'sender' => $payload['sender']['name'] ?? null,
+        ]);
 
         if (($payload['event'] ?? '') === 'conversation_opened') {
             return $this->handleConversationOpened($payload);

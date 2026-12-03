@@ -32,7 +32,7 @@ class SendConversationFollowUp extends Command
     {
         $hour = now()->hour;
 
-        return $hour >= 8 && $hour < 18;
+        return $hour >= 8 && $hour < 19;
     }
 
     private function send2hFollowUps(ChatwootApiService $chatwoot): void

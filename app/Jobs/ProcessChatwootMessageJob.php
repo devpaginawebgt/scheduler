@@ -30,6 +30,8 @@ class ProcessChatwootMessageJob implements ShouldQueue
 
     private const BUTTON_CONFIRMAR_DEMO = 'Sí, me conecto';
 
+    private const BUTTON_ENTRAR_A_DEMO = 'Entrar a la demo';
+
     private const SOURCES = [
         'Hola, vi su anuncio y quiero saber cómo responder más rápido en WhatsApp.' => 'meta_ad',
         'Hola, vengo de la página y quiero agendar una demo de PWG Responde.' => 'landing_demo',
@@ -164,7 +166,8 @@ class ProcessChatwootMessageJob implements ShouldQueue
             self::BUTTON_AGENDAR_DEMO,
             self::BUTTON_CAMBIAR_HORARIO => $this->sendFlowButtonReply($conversation, $chatwoot),
             self::BUTTON_ESCRIBIR_MANANA => $this->saveMessagingConsent($conversation, $chatwoot),
-            self::BUTTON_CONFIRMAR_DEMO => $this->saveAppointmentConfirmation($conversation, $chatwoot),
+            self::BUTTON_CONFIRMAR_DEMO  => $this->saveAppointmentConfirmation($conversation, $chatwoot),
+            self::BUTTON_ENTRAR_A_DEMO   => $this->sendDemoMeetingInfo($conversation, $chatwoot),
             default => false,
         };
 
@@ -204,7 +207,7 @@ class ProcessChatwootMessageJob implements ShouldQueue
 
     private function saveAppointmentConfirmation(BotConversation $conversation, ChatwootApiService $chatwoot): bool
     {
-        $lead = Lead::where('conversation_id', $conversation->id)->whereNotNull('appointment_id')->first();
+        $lead = Lead::where('conversation_id', $conversation->id)->whereNotNull('appointment_id')->with('appointment')->first();
         $appointment = $lead?->appointment;
 
         if ($appointment instanceof Appointment) {
@@ -212,6 +215,21 @@ class ProcessChatwootMessageJob implements ShouldQueue
             $meetMsg = $appointment->meet_url
                 ? "¡Perfecto! Te esperamos. Aquí tienes el enlace: {$appointment->meet_url}"
                 : '¡Perfecto! Te esperamos en la demo.';
+            $chatwoot->send($conversation->chatwoot_conversation_id, $meetMsg);
+        }
+
+        return true;
+    }
+
+    private function sendDemoMeetingInfo(BotConversation $conversation, ChatwootApiService $chatwoot): bool
+    {
+        $lead = Lead::where('conversation_id', $conversation->id)->whereNotNull('appointment_id')->with('appointment')->first();
+        $appointment = $lead?->appointment;
+
+        if ($appointment instanceof Appointment) {
+            $meetMsg = $appointment->meet_url
+                ? "¿Todo listo? Aquí tienes el enlace: {$appointment->meet_url}"
+                : '¿Todo listo? Accede desde la invitación enviada a tu correo electrónico.';
             $chatwoot->send($conversation->chatwoot_conversation_id, $meetMsg);
         }
 
