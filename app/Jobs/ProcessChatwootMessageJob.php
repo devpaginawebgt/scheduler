@@ -77,7 +77,7 @@ class ProcessChatwootMessageJob implements ShouldQueue
             Lead::create([
                 'conversation_id' => $conversation->id,
                 'stage_id' => $stageId,
-                'name' => $this->name ?: 'Usuario',
+                'name' => $this->name ?: BotMeta::get('bot_default_lead_name', 'Usuario'),
                 'phone' => $this->phone,
                 'source' => $conversation->origin,
             ]);
@@ -300,7 +300,8 @@ class ProcessChatwootMessageJob implements ShouldQueue
     private function handoffSuffix(bool $hasAppointment = false): string
     {
         $hour = now()->hour;
-        $duringHours = $hour >= 8 && $hour < 17;
+        $duringHours = $hour >= (int) BotMeta::get('bot_handoff_hours_start', 8)
+            && $hour < (int) BotMeta::get('bot_handoff_hours_end', 17);
 
         if ($hasAppointment) {
             return $duringHours

@@ -81,10 +81,16 @@ class BotMetaSeeder extends Seeder
             ['code' => 'origin_label_landing_question', 'value' => 'Landing page, botón "Sigue la conversación"'],
             ['code' => 'origin_label_landing_price',    'value' => 'Landing page, sección de precios'],
 
+            // Bot misc config
+            ['code' => 'bot_handoff_hours_start', 'value' => '8'],
+            ['code' => 'bot_handoff_hours_end',   'value' => '17'],
+            ['code' => 'bot_default_lead_name',   'value' => 'Usuario'],
+
             // Chatwoot / WhatsApp API config
-            ['code' => 'chatwoot_http_timeout_seconds', 'value' => '10'],
-            ['code' => 'chatwoot_handoff_label',         'value' => 'bot-handoff'],
-            ['code' => 'whatsapp_template_language',     'value' => 'es'],
+            ['code' => 'chatwoot_http_timeout_seconds',  'value' => '10'],
+            ['code' => 'chatwoot_handoff_label',          'value' => 'bot-handoff'],
+            ['code' => 'whatsapp_template_language',      'value' => 'es'],
+            ['code' => 'whatsapp_flow_message_version',   'value' => '3'],
 
             // Flow button default body (shown when no custom body is passed)
             ['code' => 'msg_flow_button_default_body', 'value' => '¡Perfecto! Agendemos tu reunión. Completa tus datos y selecciona la fecha y hora que te queden mejor.'],

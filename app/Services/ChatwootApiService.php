@@ -69,7 +69,7 @@ class ChatwootApiService
                     'action' => [
                         'name' => 'flow',
                         'parameters' => [
-                            'flow_message_version' => '3',
+                            'flow_message_version' => BotMeta::get('whatsapp_flow_message_version', '3'),
                             'flow_token' => 'conv_'.$chatwootConvId,
                             'flow_id' => $flowId,
                             'flow_cta' => $ctaLabel,
