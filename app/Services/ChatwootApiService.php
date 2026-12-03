@@ -69,7 +69,7 @@ class ChatwootApiService
         $this->logApi('chatwoot', 'send_message', $chatwootConvId, null, $response->status(), $success, $payload, $response->json(), $success ? null : $response->body());
     }
 
-    public function sendFlowButton(int $chatwootConvId, string $recipientPhone, ?string $bodyText = null): void
+    public function sendFlowButton(int $chatwootConvId, string $recipientPhone, ?string $bodyText = null, ?string $ctaLabel = null): void
     {
         $version = config('whatsapp.api_version', 'v21.0');
         $phoneNumberId = config('whatsapp.phone_number_id');
@@ -77,7 +77,7 @@ class ChatwootApiService
         $flowId = config('chatwoot.whatsapp_flow_id');
 
         $body = $bodyText ?? BotMeta::get('msg_flow_button_default_body');
-        $ctaLabel = BotMeta::get('button_agendar_demo');
+        $ctaLabel = $ctaLabel ?? BotMeta::get('button_agendar_demo');
 
         $payload = [
             'messaging_product' => 'whatsapp',

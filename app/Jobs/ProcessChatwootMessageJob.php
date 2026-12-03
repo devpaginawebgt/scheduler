@@ -157,8 +157,8 @@ class ProcessChatwootMessageJob implements ShouldQueue
     private function handleButtonReply(?string $buttonKey, BotConversation $conversation, ChatwootApiService $chatwoot): bool
     {
         $botReply = match ($buttonKey) {
-            'button_agendar_demo',
-            'button_cambiar_horario' => $this->sendFlowButtonReply($conversation, $chatwoot),
+            'button_agendar_demo' => $this->sendFlowButtonReply($conversation, $chatwoot),
+            'button_cambiar_horario' => $this->sendRescheduleFlowButton($conversation, $chatwoot),
             'button_escribir_manana' => $this->saveMessagingConsent($conversation, $chatwoot),
             'button_confirmar_demo' => $this->saveAppointmentConfirmation($conversation, $chatwoot),
             'button_entrar_a_demo' => $this->sendDemoMeetingInfo($conversation, $chatwoot),
@@ -207,6 +207,14 @@ class ProcessChatwootMessageJob implements ShouldQueue
         $chatwoot->sendFlowButton($conversation->chatwoot_conversation_id, $this->phone);
 
         return '';
+    }
+
+    private function sendRescheduleFlowButton(BotConversation $conversation, ChatwootApiService $chatwoot): string
+    {
+        $prompt = BotMeta::get('msg_reschedule_prompt');
+        $chatwoot->sendFlowButton($conversation->chatwoot_conversation_id, $this->phone, $prompt, BotMeta::get('button_reagendar'));
+
+        return $prompt;
     }
 
     private function saveMessagingConsent(BotConversation $conversation, ChatwootApiService $chatwoot): string

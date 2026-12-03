@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Contracts\DisponibilidadServiceContract;
 use App\Http\Controllers\Controller;
+use App\Models\Appointment;
 use App\Models\BotConversation;
+use App\Models\BotMeta;
+use App\Models\Lead;
 use App\Services\ChatwootApiService;
 use App\Services\FlowCrypto;
 use Illuminate\Http\Request;
@@ -147,15 +150,44 @@ class WhatsAppFlowController extends Controller
     private function handleInit(string $flowToken): array
     {
         $conv = $this->resolveConversationFromToken($flowToken);
+        $appointment = $this->resolveAppointmentFromConversation($conv);
 
         return [
             'screen' => 'DATOS_EMPRESA',
             'data' => [
                 'nombre_inicial' => $conv?->name ?? '',
+                'empresa_inicial' => $appointment?->company ?? '',
+                'correo_inicial' => $appointment?->email ?? '',
+                'mensajes_inicial' => $this->resolveMensajesId($appointment?->notes),
                 'acepta_mensajes' => (bool) $conv?->messaging_consent,
                 'opciones_mensajes' => self::OPCIONES_MENSAJES,
             ],
         ];
+    }
+
+    private function resolveAppointmentFromConversation(?BotConversation $conv): ?Appointment
+    {
+        if (! $conv) {
+            return null;
+        }
+
+        $lead = Lead::where('conversation_id', $conv->id)
+            ->whereNotNull('appointment_id')
+            ->with('appointment')
+            ->first();
+
+        return $lead?->appointment;
+    }
+
+    private function resolveMensajesId(?string $notes): string
+    {
+        if (! $notes) {
+            return '';
+        }
+
+        $key = BotMeta::allWithPrefix('flow_mensajes_')->search($notes);
+
+        return $key !== false ? substr((string) $key, strlen('flow_mensajes_')) : '';
     }
 
     private function resolveConversationFromToken(string $flowToken): ?BotConversation

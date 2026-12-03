@@ -17,6 +17,7 @@ class Appointment extends Model
         'scheduled_at',
         'status',
         'meet_url',
+        'calendar_event_id',
         'confirmed_at',
         'attended_at',
         'reminder_24h_sent_at',

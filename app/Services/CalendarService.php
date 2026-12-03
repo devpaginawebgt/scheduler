@@ -56,6 +56,12 @@ class CalendarService
         ]);
     }
 
+    public function deleteEvent(string $eventId): void
+    {
+        $event = Event::find($eventId);
+        $event?->delete();
+    }
+
     /**
      * @param  array{title: string, start: Carbon, end: Carbon, description: ?string, location: ?string, meet: bool, attendees: string[]}  $data
      */

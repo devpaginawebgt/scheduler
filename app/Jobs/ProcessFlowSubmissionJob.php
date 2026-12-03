@@ -14,6 +14,7 @@ use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 
 class ProcessFlowSubmissionJob implements ShouldQueue
@@ -34,21 +35,45 @@ class ProcessFlowSubmissionJob implements ShouldQueue
         $mensajesMap = BotMeta::allWithPrefix('flow_mensajes_')
             ->mapWithKeys(fn ($v, $k) => [substr($k, strlen('flow_mensajes_')) => $v]);
 
-        $appointment = Appointment::create([
-            'chatwoot_conversation_id' => $this->chatwootConvId,
-            'phone' => $this->phone,
-            'name' => $this->responseJson['nombre'] ?? $this->name,
-            'company' => $this->responseJson['empresa'] ?? null,
-            'email' => $this->responseJson['correo'] ?? null,
-            'notes' => $mensajesMap[$this->responseJson['mensajes'] ?? ''] ?? null,
-            'scheduled_at' => $scheduledAt,
-        ]);
+        $existing = $this->findExistingAppointment();
+
+        if ($existing) {
+            if (! $this->isSlotAvailable($scheduledAt, $calendar)) {
+                $chatwoot->send($this->chatwootConvId, BotMeta::get('msg_slot_unavailable'));
+
+                return;
+            }
+
+            if ($existing->calendar_event_id) {
+                try {
+                    $calendar->deleteEvent($existing->calendar_event_id);
+                } catch (\Throwable $e) {
+                    Log::warning('ProcessFlowSubmissionJob: failed to delete old calendar event', [
+                        'appointment_id' => $existing->id,
+                        'calendar_event_id' => $existing->calendar_event_id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+
+            $appointment = $this->rescheduleAppointment($existing, $scheduledAt, $mensajesMap);
+            $eventLink = $this->createCalendarEvent($calendar, $appointment);
+        } else {
+            $appointment = Appointment::create([
+                'chatwoot_conversation_id' => $this->chatwootConvId,
+                'phone' => $this->phone,
+                'name' => $this->responseJson['nombre'] ?? $this->name,
+                'company' => $this->responseJson['empresa'] ?? null,
+                'email' => $this->responseJson['correo'] ?? null,
+                'notes' => $mensajesMap[$this->responseJson['mensajes'] ?? ''] ?? null,
+                'scheduled_at' => $scheduledAt,
+            ]);
+            $eventLink = $this->createCalendarEvent($calendar, $appointment);
+        }
 
         $conv = $this->updateLead($appointment);
 
-        $eventLink = $this->createCalendarEvent($calendar, $appointment);
-
-        $confirmation = $this->buildConfirmation((string) $scheduledAt, $appointment->email, $eventLink);
+        $confirmation = $this->buildConfirmation((string) $scheduledAt, $appointment->email, $eventLink, $appointment->name ?? '');
         $chatwoot->send($this->chatwootConvId, $confirmation);
 
         if ($conv) {
@@ -59,6 +84,39 @@ class ProcessFlowSubmissionJob implements ShouldQueue
                 'category' => 'appointment_confirmation',
             ]);
         }
+    }
+
+    private function findExistingAppointment(): ?Appointment
+    {
+        $conv = BotConversation::where('chatwoot_conversation_id', $this->chatwootConvId)->first();
+
+        if (! $conv) {
+            return null;
+        }
+
+        $lead = Lead::where('conversation_id', $conv->id)
+            ->whereNotNull('appointment_id')
+            ->with('appointment')
+            ->first();
+
+        return $lead?->appointment;
+    }
+
+    private function rescheduleAppointment(Appointment $appointment, string $scheduledAt, Collection $mensajesMap): Appointment
+    {
+        $appointment->update([
+            'name' => $this->responseJson['nombre'] ?? $appointment->name,
+            'company' => $this->responseJson['empresa'] ?? $appointment->company,
+            'email' => $this->responseJson['correo'] ?? $appointment->email,
+            'notes' => $mensajesMap[$this->responseJson['mensajes'] ?? ''] ?? $appointment->notes,
+            'scheduled_at' => $scheduledAt,
+            'confirmed_at' => null,
+            'reminder_24h_sent_at' => null,
+            'reminder_2h_sent_at' => null,
+            'post_meeting_sent_at' => null,
+        ]);
+
+        return $appointment->fresh();
     }
 
     private function updateLead(Appointment $appointment): ?BotConversation
@@ -104,6 +162,15 @@ class ProcessFlowSubmissionJob implements ShouldQueue
         return $conv;
     }
 
+    private function isSlotAvailable(string $scheduledAt, CalendarService $calendar): bool
+    {
+        $tz = config('whatsapp.flow_timezone', 'America/Guatemala');
+        $start = Carbon::parse($scheduledAt)->shiftTimezone($tz);
+        $end = $start->copy()->addMinutes((int) BotMeta::get('calendar_event_duration_minutes', 30));
+
+        return $calendar->getBusySlots($start, $end)->isEmpty();
+    }
+
     private function createCalendarEvent(CalendarService $calendar, Appointment $appointment): ?string
     {
         try {
@@ -127,9 +194,12 @@ class ProcessFlowSubmissionJob implements ShouldQueue
             ]);
 
             $meetUrl = $event->googleEvent->getHangoutLink() ?? null;
-            if ($meetUrl) {
-                $appointment->update(['meet_url' => $meetUrl]);
-            }
+            $calendarEventId = $event->id ?? null;
+
+            $appointment->update(array_filter([
+                'meet_url' => $meetUrl,
+                'calendar_event_id' => $calendarEventId,
+            ]));
 
             return $meetUrl;
         } catch (\Throwable $e) {
@@ -165,11 +235,11 @@ class ProcessFlowSubmissionJob implements ShouldQueue
         return implode("\n", $lines);
     }
 
-    private function buildConfirmation(string $scheduledAt, ?string $email, ?string $eventLink): string
+    private function buildConfirmation(string $scheduledAt, ?string $email, ?string $eventLink, string $name = ''): string
     {
         $tz = config('whatsapp.flow_timezone', 'America/Guatemala');
         $dt = CarbonImmutable::createFromFormat('Y-m-d\TH:i', $scheduledAt, $tz);
-        $firstName = $this->firstName();
+        $firstName = $this->firstName($name);
 
         if (! $dt) {
             return str_replace('{first_name}', $firstName, BotMeta::get('flow_confirmation_fallback'));
@@ -231,11 +301,12 @@ class ProcessFlowSubmissionJob implements ShouldQueue
         return implode("\n", $lines);
     }
 
-    private function firstName(): string
+    private function firstName(string $name = ''): string
     {
-        $first = explode(' ', trim($this->name))[0] ?? '';
+        $name = $name ?: $this->name;
+        $first = explode(' ', trim($name))[0] ?? '';
 
-        return preg_match('/^\p{L}/u', $first) ? $first : $this->name;
+        return preg_match('/^\p{L}/u', $first) ? $first : $name;
     }
 
     private function formatTime(CarbonImmutable $dt): string

@@ -38,10 +38,15 @@ class BotMetaSeeder extends Seeder
 
             // WhatsApp Flow button labels (incoming text the user sends when tapping a button)
             ['code' => 'button_agendar_demo',    'value' => 'Agendar demo'],
+            ['code' => 'button_reagendar',       'value' => 'Reagendar'],
             ['code' => 'button_cambiar_horario', 'value' => 'Cambiar horario'],
             ['code' => 'button_escribir_manana', 'value' => 'Sí, escríbeme mañana'],
             ['code' => 'button_confirmar_demo',  'value' => 'Sí, me conecto'],
             ['code' => 'button_entrar_a_demo',   'value' => 'Entrar a la demo'],
+
+            // Reschedule flow: prompt shown when user taps "Cambiar horario"
+            ['code' => 'msg_reschedule_prompt',   'value' => 'Con gusto, desde acá puedes reagendar tu demo.'],
+            ['code' => 'msg_slot_unavailable',     'value' => 'El horario que seleccionaste ya no está disponible. Por favor, elige otro.'],
 
             // Conversation origin detection (incoming text → origin code suffix)
             ['code' => 'source_meta_ad',          'value' => 'Hola, vi su anuncio y quiero saber cómo responder más rápido en WhatsApp.'],
