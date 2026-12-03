@@ -226,6 +226,7 @@ class SendConversationFollowUp extends Command
 
         Lead::whereNotNull('quote_no_reply_at')
             ->whereNull('quote_no_reply_sent_at')
+            ->whereNull('resolved_at')
             ->where('quote_no_reply_at', '<=', now()->subHours($delayHours))
             ->with('conversation')
             ->get()
