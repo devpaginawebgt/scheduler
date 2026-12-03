@@ -18,6 +18,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('/preguntas', [QuestionController::class, 'index'])->name('questions.index');
+    Route::post('/preguntas', [QuestionController::class, 'store'])->name('questions.store');
+    Route::patch('/preguntas/{question}', [QuestionController::class, 'update'])->name('questions.update');
+    Route::delete('/preguntas/{question}', [QuestionController::class, 'destroy'])->name('questions.destroy');
 
     Route::get('/perfil', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/perfil', [ProfileController::class, 'update'])->name('profile.update');
