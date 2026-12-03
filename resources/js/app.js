@@ -238,7 +238,7 @@ $(document).on('click', '[data-action-btn]', function (e) {
     } else if (action === 'client') {
         patchAndMoveCard($btn, $card, `/dashboard/leads/${lead.id}/client`, 'Cliente');
     } else if (action === 'no-client') {
-        if (lead.stage === 'Cotizacion') {
+        if (lead.stage === 'Cotizacion' && !lead.quote_no_reply_at) {
             patchAndReplaceCard($btn, $card, `/dashboard/leads/${lead.id}/quote-no-reply`, () => {
                 showToast('Se enviará un recordatorio al prospecto en un lapso de 2 horas.');
             });

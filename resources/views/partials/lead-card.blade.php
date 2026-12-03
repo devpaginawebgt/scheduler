@@ -9,8 +9,9 @@
         'business'      => $lead->business,
         'source'        => $lead->source,
         'messages'      => $lead->messages,
-        'stage'         => $stage->name,
-        'created_at'    => $lead->created_at->format('d/m/Y'),
+        'stage'           => $stage->name,
+        'created_at'      => $lead->created_at->format('d/m/Y'),
+        'quote_no_reply_at' => $lead->quote_no_reply_at,
     ], JSON_HEX_QUOT | JSON_HEX_APOS);
 @endphp
 <div class="group relative {{ $stage->card_class }} rounded-xl p-4 shadow-sm border cursor-pointer select-none"
