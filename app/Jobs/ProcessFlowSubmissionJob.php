@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\Appointment;
 use App\Models\BotConversation;
 use App\Models\BotMessage;
+use App\Models\BotMeta;
 use App\Models\Lead;
 use App\Models\Stage;
 use App\Services\CalendarService;
@@ -19,13 +20,6 @@ class ProcessFlowSubmissionJob implements ShouldQueue
 {
     use Queueable;
 
-    private const MENSAJES_LABELS = [
-        '1' => 'Menos de 50',
-        '2' => 'Entre 50 a 200',
-        '3' => 'Más de 200',
-        '4' => 'No estoy seguro',
-    ];
-
     public function __construct(
         private readonly int $chatwootConvId,
         private readonly string $phone,
@@ -37,13 +31,16 @@ class ProcessFlowSubmissionJob implements ShouldQueue
     {
         $scheduledAt = $this->responseJson['hora'] ?? '';
 
+        $mensajesMap = BotMeta::allWithPrefix('flow_mensajes_')
+            ->mapWithKeys(fn ($v, $k) => [substr($k, strlen('flow_mensajes_')) => $v]);
+
         $appointment = Appointment::create([
             'chatwoot_conversation_id' => $this->chatwootConvId,
             'phone' => $this->phone,
             'name' => $this->responseJson['nombre'] ?? $this->name,
             'company' => $this->responseJson['empresa'] ?? null,
             'email' => $this->responseJson['correo'] ?? null,
-            'notes' => self::MENSAJES_LABELS[$this->responseJson['mensajes'] ?? ''] ?? null,
+            'notes' => $mensajesMap[$this->responseJson['mensajes'] ?? ''] ?? null,
             'scheduled_at' => $scheduledAt,
         ]);
 
@@ -112,7 +109,7 @@ class ProcessFlowSubmissionJob implements ShouldQueue
         try {
             $tz = config('whatsapp.flow_timezone', 'America/Guatemala');
             $start = Carbon::parse($appointment->scheduled_at)->shiftTimezone($tz);
-            $end = $start->copy()->addMinutes(30);
+            $end = $start->copy()->addMinutes((int) BotMeta::get('calendar_event_duration_minutes', 30));
 
             $attendees = [config('whatsapp.booking_host_email')];
             if ($appointment->email) {
@@ -120,7 +117,7 @@ class ProcessFlowSubmissionJob implements ShouldQueue
             }
 
             $event = $calendar->createEvent([
-                'title' => 'Reunión IA Conversacional - '.($appointment->company ?? $appointment->name),
+                'title' => BotMeta::get('calendar_event_title_prefix').($appointment->company ?? $appointment->name),
                 'start' => $start,
                 'end' => $end,
                 'description' => $this->buildEventDescription($appointment),
@@ -175,23 +172,33 @@ class ProcessFlowSubmissionJob implements ShouldQueue
         $firstName = $this->firstName();
 
         if (! $dt) {
-            return "Listo, {$firstName}. Tu demo ha sido agendada. Te esperamos pronto.";
+            return str_replace('{first_name}', $firstName, BotMeta::get('flow_confirmation_fallback'));
         }
 
         $dateFmt = $dt->locale('es')->isoFormat('dddd D [de] MMMM');
         $timeFmt = $this->formatTime($dt);
 
-        $parts = ["Listo, {$firstName}. Tu demo quedó el {$dateFmt} a las {$timeFmt}."];
+        $parts = [
+            str_replace(
+                ['{first_name}', '{date}', '{time}'],
+                [$firstName, $dateFmt, $timeFmt],
+                BotMeta::get('flow_confirmation_base')
+            ),
+        ];
 
         if ($email && $eventLink) {
-            $parts[] = "Te enviamos la invitación a {$email} y aquí tienes el enlace de la demo: {$eventLink}.";
+            $parts[] = str_replace(
+                ['{email}', '{event_link}'],
+                [$email, $eventLink],
+                BotMeta::get('flow_confirmation_invite_and_link')
+            );
         } elseif ($email) {
-            $parts[] = "Te enviamos la invitación a {$email}.";
+            $parts[] = str_replace('{email}', $email, BotMeta::get('flow_confirmation_invite_only'));
         } elseif ($eventLink) {
-            $parts[] = "Aquí tienes el enlace de la demo: {$eventLink}.";
+            $parts[] = str_replace('{event_link}', $eventLink, BotMeta::get('flow_confirmation_link_only'));
         }
 
-        $parts[] = 'Para aprovecharla, piensa en las preguntas que más te hacen tus clientes.';
+        $parts[] = BotMeta::get('flow_confirmation_cta');
 
         return implode(' ', $parts);
     }

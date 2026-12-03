@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Appointment;
 use App\Models\BotConversation;
 use App\Models\BotMessage;
+use App\Models\BotMeta;
 use App\Services\ChatwootApiService;
 use Illuminate\Console\Command;
 
@@ -32,24 +33,27 @@ class SendConversationFollowUp extends Command
     {
         $hour = now()->hour;
 
-        return $hour >= 8 && $hour < 18;
+        return $hour >= (int) BotMeta::get('follow_up_business_hours_start', 8)
+            && $hour < (int) BotMeta::get('follow_up_business_hours_end', 18);
     }
 
     private function send2hFollowUps(ChatwootApiService $chatwoot): void
     {
+        $delayHours = (int) BotMeta::get('follow_up_2h_delay_hours', 2);
+
         BotConversation::where('state', 'bot')
             ->whereNull('follow_up_2h_sent_at')
             ->whereNull('unsubscribed_at')
             ->with('appointment', 'messages')
             ->get()
             ->filter(fn (BotConversation $conv) => ! $conv->hasAppointment()
-                && $conv->lastUserMessageAt()?->lt(now()->subHours(2))
+                && $conv->lastUserMessageAt()?->lt(now()->subHours($delayHours))
             )
             ->each(function (BotConversation $conv) use ($chatwoot): void {
                 $nombre = $this->firstName($conv->name);
                 $body = $nombre
-                    ? "{$nombre}, ¿pudiste ver la página? Si quieres, agendamos 30 minutos con un ingeniero para ver tu caso, o te escribo mañana por si te surge alguna duda."
-                    : '¿Pudiste ver la página? Si quieres, agendamos 30 minutos con un ingeniero para ver tu caso, o te escribo mañana por si te surge alguna duda.';
+                    ? str_replace('{nombre}', $nombre, BotMeta::get('follow_up_2h_body_with_name'))
+                    : BotMeta::get('follow_up_2h_body_no_name');
 
                 $lastAt = $conv->lastUserMessageAt();
                 if ($lastAt?->gt(now()->subHours(24))) {
@@ -65,6 +69,8 @@ class SendConversationFollowUp extends Command
 
     private function send22hFollowUps(ChatwootApiService $chatwoot): void
     {
+        $delayHours = (int) BotMeta::get('follow_up_22h_delay_hours', 22);
+
         BotConversation::where('state', 'bot')
             ->whereNull('follow_up_22h_sent_at')
             ->whereNull('unsubscribed_at')
@@ -72,13 +78,13 @@ class SendConversationFollowUp extends Command
             ->with('appointment', 'messages')
             ->get()
             ->filter(fn (BotConversation $conv) => ! $conv->hasAppointment()
-                && $conv->lastUserMessageAt()?->lt(now()->subHours(22))
+                && $conv->lastUserMessageAt()?->lt(now()->subHours($delayHours))
             )
             ->each(function (BotConversation $conv) use ($chatwoot): void {
                 $nombre = $this->firstName($conv->name);
                 $body = $nombre
-                    ? "Hola {$nombre}, nos escribiste para ver cómo responder más rápido por WhatsApp. ¿Te quedó alguna duda que te pueda aclarar? Si prefieres, agenda tu demo aquí."
-                    : 'Hola, nos escribiste para ver cómo responder más rápido por WhatsApp. ¿Te quedó alguna duda que te pueda aclarar? Si prefieres, agenda tu demo aquí.';
+                    ? str_replace('{nombre}', $nombre, BotMeta::get('follow_up_22h_body_with_name'))
+                    : BotMeta::get('follow_up_22h_body_no_name');
 
                 $lastAt = $conv->lastUserMessageAt();
                 if ($lastAt?->gt(now()->subHours(24))) {
@@ -94,26 +100,32 @@ class SendConversationFollowUp extends Command
 
     private function send3dFollowUps(ChatwootApiService $chatwoot): void
     {
+        $delayDays = (int) BotMeta::get('follow_up_3d_delay_days', 3);
+
         BotConversation::where('state', 'bot')
             ->whereNull('follow_up_3d_sent_at')
             ->whereNull('unsubscribed_at')
             ->where('messaging_consent', true)
             ->get()
             ->filter(fn (BotConversation $conv) => ! $conv->hasAppointment()
-                && $conv->lastUserMessageAt()?->lt(now()->subDays(3))
+                && $conv->lastUserMessageAt()?->lt(now()->subDays($delayDays))
             )
             ->each(function (BotConversation $conv) use ($chatwoot): void {
                 $nombre = $this->firstName($conv->name);
+                $logText = $nombre
+                    ? str_replace('{nombre}', $nombre, BotMeta::get('follow_up_3d_body_with_name'))
+                    : BotMeta::get('follow_up_3d_body_no_name');
+
                 $chatwoot->sendFollowUp3dTemplate($conv->chatwoot_conversation_id, $conv->phone, $nombre);
-                BotMessage::create(['bot_conversation_id' => $conv->id, 'role' => 'bot', 'text' => $nombre ? "Hola {$nombre}, ¿todavía te interesa saber cómo responder más rápido por WhatsApp?" : 'Hola, ¿todavía te interesa saber cómo responder más rápido por WhatsApp?', 'category' => 'follow_up_3d']);
+                BotMessage::create(['bot_conversation_id' => $conv->id, 'role' => 'bot', 'text' => $logText, 'category' => 'follow_up_3d']);
                 $conv->update(['follow_up_3d_sent_at' => now()]);
             });
     }
 
     private function send24hReminders(ChatwootApiService $chatwoot): void
     {
-        $windowStart = now()->addHours(23);
-        $windowEnd = now()->addHours(25);
+        $windowStart = now()->addHours((int) BotMeta::get('follow_up_24h_window_start_hours', 23));
+        $windowEnd = now()->addHours((int) BotMeta::get('follow_up_24h_window_end_hours', 25));
 
         Appointment::whereNull('reminder_24h_sent_at')
             ->whereNull('confirmed_at')
@@ -125,8 +137,8 @@ class SendConversationFollowUp extends Command
                 $nombre = $this->firstName($appt->name);
                 $hora = $this->formatAppointmentTime($appt);
                 $body = $nombre
-                    ? "Hola {$nombre}, te recuerdo que mañana tienes tu demo con PWG a las {$hora}."
-                    : "Hola, te recuerdo que mañana tienes tu demo con PWG a las {$hora}.";
+                    ? str_replace(['{nombre}', '{hora}'], [$nombre, $hora], BotMeta::get('follow_up_24h_reminder_with_name'))
+                    : str_replace('{hora}', $hora, BotMeta::get('follow_up_24h_reminder_no_name'));
 
                 $lastAt = $appt->botConversation?->lastUserMessageAt();
                 if ($lastAt?->gt(now()->subHours(24))) {
@@ -144,8 +156,8 @@ class SendConversationFollowUp extends Command
 
     private function send2hReminders(ChatwootApiService $chatwoot): void
     {
-        $windowStart = now()->addHour();
-        $windowEnd = now()->addHours(3);
+        $windowStart = now()->addHours((int) BotMeta::get('follow_up_2h_window_start_hours', 1));
+        $windowEnd = now()->addHours((int) BotMeta::get('follow_up_2h_window_end_hours', 3));
 
         Appointment::whereNull('reminder_2h_sent_at')
             ->whereNull('confirmed_at')
@@ -156,8 +168,8 @@ class SendConversationFollowUp extends Command
                 $nombre = $this->firstName($appt->name);
                 $hora = $this->formatAppointmentTime($appt);
                 $body = $nombre
-                    ? "Hola {$nombre}, tu demo con PWG empieza en 2 horas, a las {$hora}."
-                    : "Hola, tu demo con PWG empieza en 2 horas, a las {$hora}.";
+                    ? str_replace(['{nombre}', '{hora}'], [$nombre, $hora], BotMeta::get('follow_up_2h_reminder_with_name'))
+                    : str_replace('{hora}', $hora, BotMeta::get('follow_up_2h_reminder_no_name'));
 
                 $lastAt = $appt->botConversation?->lastUserMessageAt();
                 if ($lastAt?->gt(now()->subHours(24))) {
@@ -175,7 +187,7 @@ class SendConversationFollowUp extends Command
 
     private function sendPostMeetingMessages(ChatwootApiService $chatwoot): void
     {
-        $cutoff = now()->subMinutes(30);
+        $cutoff = now()->subMinutes((int) BotMeta::get('follow_up_post_meeting_delay_minutes', 30));
 
         Appointment::whereNull('post_meeting_sent_at')
             ->where('scheduled_at', '<=', $cutoff)
@@ -184,9 +196,12 @@ class SendConversationFollowUp extends Command
             ->get()
             ->each(function (Appointment $appt) use ($chatwoot): void {
                 $nombre = $this->firstName($appt->name);
-                $body = $nombre ? "Gracias por tu tiempo, {$nombre}." : 'Gracias por tu tiempo.';
+                $body = $nombre
+                    ? str_replace('{nombre}', $nombre, BotMeta::get('follow_up_post_meeting_with_name'))
+                    : BotMeta::get('follow_up_post_meeting_no_name');
+
                 if ($appt->email) {
-                    $body .= " Te enviaremos la propuesta a {$appt->email}.";
+                    $body .= str_replace('{email}', $appt->email, BotMeta::get('follow_up_post_meeting_email_suffix'));
                 }
 
                 $lastAt = $appt->botConversation?->lastUserMessageAt();
