@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Lead;
+use App\Models\Stage;
+use Illuminate\Http\JsonResponse;
+use Illuminate\View\View;
+
+class DashboardController extends Controller
+{
+    public function index(): View
+    {
+        $stages = Stage::with(['leads' => fn ($q) => $q->with(['conversation', 'appointment'])->orderByDesc('created_at')])
+            ->orderBy('position')
+            ->get();
+
+        return view('dashboard', compact('stages'));
+    }
+
+    public function lead(Lead $lead): JsonResponse
+    {
+        $lead->load(['appointment', 'conversation.messages' => fn ($q) => $q->orderBy('created_at')]);
+
+        $appointment = null;
+        if ($lead->appointment) {
+            $appt = $lead->appointment;
+            $tz = config('whatsapp.flow_timezone', 'America/Guatemala');
+
+            $appointment = [
+                'scheduled_at' => $appt->scheduled_at?->shiftTimezone($tz)->locale('es')->isoFormat('dddd D [de] MMMM [a las] H:mm'),
+                'confirmed' => ! is_null($appt->confirmed_at),
+                'meet_url' => $appt->meet_url,
+                'notes' => $appt->notes,
+            ];
+        }
+
+        $messages = $lead->conversation?->messages->map(fn ($msg) => [
+            'role' => $msg->role,
+            'text' => $msg->text,
+            'created_at' => $msg->created_at->locale('es')->isoFormat('D MMM, H:mm'),
+        ]);
+
+        return response()->json([
+            'appointment' => $appointment,
+            'messages' => $messages,
+        ]);
+    }
+}

@@ -1,19 +1,16 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QuestionController;
-use App\Models\Stage;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login');
 
-Route::get('/dashboard', function () {
-    $stages = Stage::with(['leads' => fn ($q) => $q->with(['conversation', 'appointment'])->orderByDesc('created_at')])
-        ->orderBy('position')
-        ->get();
-
-    return view('dashboard', compact('stages'));
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/leads/{lead}', [DashboardController::class, 'lead'])->name('dashboard.lead');
+});
 
 Route::middleware('auth')->group(function () {
     Route::get('/preguntas', [QuestionController::class, 'index'])->name('questions.index');

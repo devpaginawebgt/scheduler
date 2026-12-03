@@ -51,6 +51,68 @@ function buildDrawerRow(label, value) {
     );
 }
 
+function buildSection(title) {
+    return $('<div>').addClass('pt-4 border-t border-gray-100 flex flex-col gap-3').append(
+        $('<p>').addClass('text-xs font-semibold text-gray-700 uppercase tracking-wide').text(title)
+    );
+}
+
+function renderAppointment($body, appt) {
+    const statusClass = appt.confirmed ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700';
+    const statusText  = appt.confirmed ? 'Confirmada' : 'Sin confirmar';
+
+    const $section = $('<div>').addClass('pt-4 border-t border-gray-100 flex flex-col gap-3').append(
+        $('<div>').addClass('flex items-center gap-2').append(
+            $('<p>').addClass('text-xs font-semibold text-gray-700 uppercase tracking-wide').text('Demo agendada'),
+            $('<span>').addClass(`text-xs font-medium px-2 py-0.5 rounded-full ${statusClass}`).text(statusText)
+        )
+    );
+
+    const $apptGrid = $('<div>').addClass('grid grid-cols-2 gap-x-4 gap-y-3');
+    const apptRows = [
+        { label: 'Fecha',  value: appt.scheduled_at },
+        { label: 'Notas',  value: appt.notes },
+    ];
+    apptRows.forEach(({ label, value }) => {
+        const $row = buildDrawerRow(label, value);
+        if ($row) $apptGrid.append($row);
+    });
+    $section.append($apptGrid);
+
+    if (appt.meet_url) {
+        $section.append(
+            $('<div>').addClass('flex flex-col gap-0.5').append(
+                $('<span>').addClass('text-xs text-gray-400').text('Enlace Meet'),
+                $('<a>').addClass('text-sm text-blue-600 hover:underline truncate')
+                    .attr({ href: appt.meet_url, target: '_blank' })
+                    .text(appt.meet_url)
+            )
+        );
+    }
+
+    $body.append($section);
+}
+
+function renderMessages($body, messages) {
+    if (!messages || messages.length === 0) return;
+
+    const $section = buildSection('Historial de mensajes');
+    const $feed = $('<div>').addClass('flex flex-col gap-2');
+
+    messages.forEach(msg => {
+        const isUser = msg.role === 'user';
+        $feed.append(
+            $('<div>').addClass(`flex flex-col gap-0.5 ${isUser ? 'items-start' : 'items-end'}`).append(
+                $('<span>').addClass(`text-sm px-3 py-2 rounded-2xl max-w-[85%] whitespace-pre-wrap break-words ${isUser ? 'bg-gray-100 text-gray-800' : 'bg-blue-500 text-white'}`).text(msg.text),
+                $('<span>').addClass('text-[10px] text-gray-400 px-1').text(msg.created_at)
+            )
+        );
+    });
+
+    $section.append($feed);
+    $body.append($section);
+}
+
 function openDrawer(lead) {
     $('#drawer-name').text(lead.display_name);
 
@@ -59,20 +121,36 @@ function openDrawer(lead) {
 
     const $body = $('#drawer-body').empty();
 
+    $body.append(
+        $('<p>').addClass('text-xs font-semibold text-gray-700 uppercase tracking-wide mb-3').text('Datos')
+    );
+
     const rows = [
-        // { label: 'WhatsApp',   value: lead.name && lead.name !== lead.whatsapp_name ? lead.whatsapp_name : null },
+        { label: 'Empresa',    value: lead.company },
         { label: 'Teléfono',   value: lead.phone },
         { label: 'Correo',     value: lead.email },
-        { label: 'Empresa',    value: lead.company },
         { label: 'Negocio',    value: lead.business },
         { label: 'Origen',     value: lead.source ? (sourceLabels[lead.source] ?? lead.source) : null },
         { label: 'Mensajes',   value: lead.messages },
         { label: 'Registrado', value: lead.created_at },
     ];
-
+    const $grid = $('<div>').addClass('grid grid-cols-2 gap-x-4 gap-y-3');
     rows.forEach(({ label, value }) => {
         const $row = buildDrawerRow(label, value);
-        if ($row) $body.append($row);
+        if ($row) $grid.append($row);
+    });
+    $body.append($grid);
+
+    // Spinner while loading appointment + messages
+    const $spinner = $('<div>').addClass('pt-4 border-t border-gray-100 flex justify-center').append(
+        $('<div>').addClass('w-5 h-5 border-2 border-gray-200 border-t-blue-500 rounded-full animate-spin')
+    );
+    $body.append($spinner);
+
+    $.getJSON(`/dashboard/leads/${lead.id}`, function (data) {
+        $spinner.remove();
+        if (data.appointment) renderAppointment($body, data.appointment);
+        renderMessages($body, data.messages);
     });
 
     $('#drawer-backdrop').removeClass('hidden');
