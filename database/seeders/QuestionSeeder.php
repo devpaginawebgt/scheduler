@@ -12,7 +12,9 @@ class QuestionSeeder extends Seeder
         $questions = [
             [
                 'question' => '¿Cuánto cuesta?',
-                'answer' => 'Los planes empiezan desde Q300 al mes + IVA por 1,000 mensajes. También tenemos combos de 5,000 mensajes (Q1,400 + IVA) y 10,000 mensajes (Q2,400 + IVA). Por mensaje sale entre 3 y 3.75 centavos de dólar, e incluye soporte regional y capacitación virtual. La demo no tiene costo: ahí el ingeniero revisa cuántos mensajes recibes y te dice qué plan te conviene.',
+                'answer' => 'El plan base es Q300 al mes + IVA por 1,000 mensajes. Incluye soporte regional y capacitación virtual. La demo no tiene costo: el ingeniero revisa cuántos mensajes recibes y te recomienda el plan ideal.
+
+Dato adicional (solo si el usuario pide ver más planes, opciones o combos de mensajes): También tenemos combos de 5,000 mensajes (Q1,400 + IVA) y 10,000 mensajes (Q2,400 + IVA), lo que sale entre 3 y 3.75 centavos de dólar por mensaje.',
             ],
             [
                 'question' => '¿Cuál es el precio por la configuración del servicio?',
@@ -53,7 +55,7 @@ class QuestionSeeder extends Seeder
         ];
 
         foreach ($questions as $data) {
-            Question::create($data);
+            Question::updateOrCreate(['question' => $data['question']], ['answer' => $data['answer']]);
         }
     }
 }
