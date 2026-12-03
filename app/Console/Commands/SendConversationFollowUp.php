@@ -179,6 +179,7 @@ class SendConversationFollowUp extends Command
 
         Appointment::whereNull('post_meeting_sent_at')
             ->where('scheduled_at', '<=', $cutoff)
+            ->whereNotNull('attended_at')
             ->with('botConversation.messages')
             ->get()
             ->each(function (Appointment $appt) use ($chatwoot): void {
