@@ -10,6 +10,7 @@ Route::redirect('/', '/login');
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/leads/{lead}', [DashboardController::class, 'lead'])->name('dashboard.lead');
+    Route::patch('/dashboard/leads/{lead}/attend', [DashboardController::class, 'attend'])->name('dashboard.lead.attend');
 });
 
 Route::middleware('auth')->group(function () {

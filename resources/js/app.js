@@ -35,13 +35,7 @@ const sourceLabels = {
     landing_price:    'Landing — Precio',
 };
 
-const stageColors = {
-    'Nueva':      'bg-sky-100 text-sky-700',
-    'Demo':       'bg-violet-100 text-violet-700',
-    'Cotizacion': 'bg-amber-100 text-amber-700',
-    'Cliente':    'bg-emerald-100 text-emerald-700',
-    'Descartado': 'bg-gray-100 text-gray-500',
-};
+const stageColors = window.stageColors || {};
 
 function buildDrawerRow(label, value) {
     if (value === null || value === undefined || value === '') return null;
@@ -171,6 +165,40 @@ $(document).on('click', '[data-lead-card]', function () {
 
 $(document).on('click', '[data-action-btn]', function (e) {
     e.stopPropagation();
+    const $btn    = $(this);
+    const $card   = $btn.closest('[data-lead-card]');
+    const lead    = $card.data('lead');
+    const action  = $btn.data('action');
+
+    if (action === 'attend') {
+        $btn.prop('disabled', true).addClass('opacity-60 cursor-not-allowed');
+        const $fromCol = $card.closest('[data-stage]');
+        $.ajax({
+            url: `/dashboard/leads/${lead.id}/attend`,
+            method: 'PATCH',
+            headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
+            success: function (data) {
+                const $toCol = $('[data-stage="Cotizacion"]');
+
+                // Update counts
+                $fromCol.find('[data-stage-count]').text(function (_, v) { return parseInt(v) - 1; });
+                $toCol.find('[data-stage-count]').text(function (_, v) { return parseInt(v) + 1; });
+
+                // Swap card with server-rendered version in the target column
+                $card.fadeOut(200, function () {
+                    $(this).remove();
+                    const $newCard = $(data.html).hide();
+                    $toCol.find('[data-stage-cards]').prepend($newCard);
+                    $newCard.fadeIn(200);
+                });
+            },
+            error: function () {
+                $btn.prop('disabled', false).removeClass('opacity-60 cursor-not-allowed');
+            },
+        });
+    } else if (action === 'no-show') {
+        console.log('No-show lead:', lead);
+    }
 });
 
 $('#drawer-close, #drawer-backdrop').on('click', closeDrawer);

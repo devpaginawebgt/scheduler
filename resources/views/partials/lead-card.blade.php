@@ -1,0 +1,79 @@
+@php
+    $leadJson = json_encode([
+        'id'            => $lead->id,
+        'display_name'  => $lead->name,
+        'phone'         => $lead->phone,
+        'name'          => $lead->name,
+        'company'       => $lead->company,
+        'email'         => $lead->email,
+        'business'      => $lead->business,
+        'source'        => $lead->source,
+        'messages'      => $lead->messages,
+        'stage'         => $stage->name,
+        'created_at'    => $lead->created_at->format('d/m/Y'),
+    ], JSON_HEX_QUOT | JSON_HEX_APOS);
+@endphp
+<div class="group relative {{ $stage->card_class }} rounded-xl p-4 shadow-sm border cursor-pointer select-none"
+     data-lead-card
+     data-lead="{{ $leadJson }}">
+    <p class="text-xs text-gray-400 mt-0.5">
+        <span class="text-sm font-medium text-gray-900 truncate">{{ $lead->name }}&nbsp;</span>
+        @if ($lead->company)
+            <span class="">·&nbsp; {{ $lead->company }}</span>
+        @endif
+    </p>
+
+    {{-- Badges by stage --}}
+
+    @if ($stage->name === 'Nueva')
+        @php
+            $hasFollowUp = (
+                $lead->conversation?->follow_up_2h_sent_at
+                || $lead->conversation?->follow_up_22h_sent_at
+                || $lead->conversation?->follow_up_3d_sent_at
+            );
+
+            $badgeBgColor = match(true) {
+                (bool) $lead->conversation?->follow_up_3d_sent_at  => 'bg-red-400',
+                (bool) $lead->conversation?->follow_up_22h_sent_at => 'bg-orange-400',
+                default                                             => 'bg-zinc-400',
+            };
+        @endphp
+        @if ($hasFollowUp)
+            <span class="inline-block mt-1 text-[10px] font-medium {{ $badgeBgColor }} text-white rounded-full px-1.5 py-px">
+                Sin respuesta
+            </span>
+        @else
+            <span class="inline-block mt-1 text-[10px] font-medium bg-sky-600 text-white rounded-full px-1.5 py-px">
+                Chat con bot
+            </span>
+        @endif
+    @elseif ($stage->name === 'Demo')
+        @php
+            $isConfirmed  = $lead->appointment?->confirmed_at !== null;
+            $badgeBgColor = $isConfirmed ? 'bg-green-600' : 'bg-orange-400';
+            $badgeLabel   = $isConfirmed ? 'Confirmada'   : 'Sin confirmar';
+            $isPending    = $lead->appointment?->scheduled_at?->isFuture();
+        @endphp
+        @if ($isPending)
+            <span class="inline-block mt-1 text-[10px] font-medium {{ $badgeBgColor }} text-white rounded-full px-1.5 py-px" data-stage-badge>
+                {{ $badgeLabel }}
+            </span>
+        @endif
+    @endif
+
+    <p class="text-xs text-gray-400 mt-2">
+        {{ $lead->created_at->diffForHumans() }}
+    </p>
+
+    @if ($stage->name === 'Demo')
+        <div class="absolute bottom-3 right-3 flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+            <button data-action-btn data-action="attend" class="p-1.5 rounded-md bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-medium transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+            <button data-action-btn data-action="no-show" class="p-1.5 rounded-md bg-red-500 hover:bg-red-600 text-white text-xs font-medium transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+        </div>
+    @endif
+</div>

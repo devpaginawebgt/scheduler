@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Lead;
 use App\Models\Stage;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -46,5 +47,21 @@ class DashboardController extends Controller
             'appointment' => $appointment,
             'messages' => $messages,
         ]);
+    }
+
+    public function attend(Lead $lead): JsonResponse
+    {
+        $stage = Stage::where('name', 'Cotizacion')->firstOrFail();
+
+        $lead->update(['stage_id' => $stage->id]);
+        $lead->appointment?->update(['attended_at' => now()]);
+
+        Log::info('Lead marked as attended', ['lead_id' => $lead->id, 'appointment_id' => $lead->appointment_id]);
+
+        $lead->load(['conversation', 'appointment']);
+
+        $html = view('partials.lead-card', compact('lead', 'stage'))->render();
+
+        return response()->json(['html' => $html]);
     }
 }

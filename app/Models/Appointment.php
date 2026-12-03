@@ -18,6 +18,7 @@ class Appointment extends Model
         'status',
         'meet_url',
         'confirmed_at',
+        'attended_at',
         'reminder_24h_sent_at',
         'reminder_2h_sent_at',
         'post_meeting_sent_at',
@@ -33,6 +34,7 @@ class Appointment extends Model
         return [
             'scheduled_at' => 'datetime',
             'confirmed_at' => 'datetime',
+            'attended_at' => 'datetime',
             'reminder_24h_sent_at' => 'datetime',
             'reminder_2h_sent_at' => 'datetime',
             'post_meeting_sent_at' => 'datetime',
