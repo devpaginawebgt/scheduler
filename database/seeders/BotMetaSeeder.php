@@ -102,6 +102,7 @@ class BotMetaSeeder extends Seeder
 
             // WhatsApp template names (must match names registered in WhatsApp Business Manager)
             ['code' => 'template_demo_not_attended', 'value' => 'scheduler_demo_not_attended'],
+            ['code' => 'template_quote_no_reply',    'value' => 'scheduler_quote_no_reply'],
             ['code' => 'template_follow_up_22h',    'value' => 'scheduler_22h_follow_up'],
             ['code' => 'template_follow_up_3d',   'value' => 'scheduler_3d_follow_up'],
             ['code' => 'template_reminder_24h',   'value' => 'scheduler_meeting_24h_reminder'],

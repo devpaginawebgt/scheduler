@@ -15,6 +15,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/dashboard/leads/{lead}/client', [DashboardController::class, 'markAsClient'])->name('dashboard.lead.client');
     Route::patch('/dashboard/leads/{lead}/discard', [DashboardController::class, 'discard'])->name('dashboard.lead.discard');
     Route::patch('/dashboard/leads/{lead}/no-show', [DashboardController::class, 'noShow'])->name('dashboard.lead.no-show');
+    Route::patch('/dashboard/leads/{lead}/quote-no-reply', [DashboardController::class, 'quoteNoReply'])->name('dashboard.lead.quote-no-reply');
 });
 
 Route::middleware('auth')->group(function () {

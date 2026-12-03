@@ -19,6 +19,8 @@ class Lead extends Model
         'stage_id',
         'appointment_id',
         'quote_sent_at',
+        'quote_no_reply_at',
+        'quote_no_reply_sent_at',
         'resolved_at',
         'name',
         'company',
@@ -30,6 +32,8 @@ class Lead extends Model
 
     protected $casts = [
         'quote_sent_at' => 'datetime',
+        'quote_no_reply_at' => 'datetime',
+        'quote_no_reply_sent_at' => 'datetime',
         'resolved_at' => 'datetime',
     ];
 

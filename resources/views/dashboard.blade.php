@@ -50,6 +50,11 @@
         </div>
     </div>
 
+    {{-- Toast notification --}}
+    <div id="app-toast"
+         class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-lg shadow-lg bg-gray-800 text-white text-sm font-medium max-w-sm text-center pointer-events-none">
+    </div>
+
     <x-modal name="no-show-confirm" maxWidth="sm">
         <div class="p-6">
             <h3 class="text-base font-semibold text-gray-900">¿Enviar recordatorio?</h3>

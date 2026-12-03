@@ -109,6 +109,16 @@ class DashboardController extends Controller
         return response()->json(['html' => $html]);
     }
 
+    public function quoteNoReply(Lead $lead): JsonResponse
+    {
+        $lead->update(['quote_no_reply_at' => now()]);
+        $lead->load(['stage', 'conversation', 'appointment']);
+
+        $html = view('partials.lead-card', ['lead' => $lead, 'stage' => $lead->stage])->render();
+
+        return response()->json(['html' => $html]);
+    }
+
     public function discard(Lead $lead): JsonResponse
     {
         return $this->moveToStage($lead, 'Descartado');

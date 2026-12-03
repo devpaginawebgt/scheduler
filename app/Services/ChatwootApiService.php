@@ -285,6 +285,15 @@ class ChatwootApiService
         $this->sendTemplate($convId, $phone, BotMeta::get('template_reminder_2h'), $components);
     }
 
+    public function sendQuoteNoReplyTemplate(int $convId, string $phone, string $nombre): void
+    {
+        $this->sendTemplate($convId, $phone, BotMeta::get('template_quote_no_reply', 'scheduler_quote_no_reply'), [
+            ['type' => 'body', 'parameters' => [
+                ['type' => 'text', 'parameter_name' => 'nombre', 'text' => $nombre],
+            ]],
+        ]);
+    }
+
     public function sendDemoNotAttendedTemplate(int $convId, string $phone, string $nombre): void
     {
         $this->sendTemplate($convId, $phone, BotMeta::get('template_demo_not_attended', 'scheduler_demo_not_attended'), [

@@ -187,7 +187,7 @@ function patchAndMoveCard($btn, $card, url, targetStage) {
     });
 }
 
-function patchAndReplaceCard($btn, $card, url) {
+function patchAndReplaceCard($btn, $card, url, onSuccess) {
     $btn.prop('disabled', true).addClass('opacity-60 cursor-not-allowed');
     $.ajax({
         url: url,
@@ -198,11 +198,20 @@ function patchAndReplaceCard($btn, $card, url) {
             $card.after($newCard);
             $card.remove();
             $newCard.fadeIn(200);
+            if (typeof onSuccess === 'function') onSuccess();
         },
         error: function () {
             $btn.prop('disabled', false).removeClass('opacity-60 cursor-not-allowed');
         },
     });
+}
+
+let toastTimer = null;
+function showToast(message, durationMs = 4000) {
+    const $toast = $('#app-toast');
+    clearTimeout(toastTimer);
+    $toast.text(message).removeClass('hidden');
+    toastTimer = setTimeout(() => $toast.addClass('hidden'), durationMs);
 }
 
 let pendingNoShow = null;
@@ -229,7 +238,13 @@ $(document).on('click', '[data-action-btn]', function (e) {
     } else if (action === 'client') {
         patchAndMoveCard($btn, $card, `/dashboard/leads/${lead.id}/client`, 'Cliente');
     } else if (action === 'no-client') {
-        patchAndMoveCard($btn, $card, `/dashboard/leads/${lead.id}/discard`, 'Descartado');
+        if (lead.stage === 'Cotizacion') {
+            patchAndReplaceCard($btn, $card, `/dashboard/leads/${lead.id}/quote-no-reply`, () => {
+                showToast('Se enviará un recordatorio al prospecto en un lapso de 2 horas.');
+            });
+        } else {
+            patchAndMoveCard($btn, $card, `/dashboard/leads/${lead.id}/discard`, 'Descartado');
+        }
     } else if (action === 'no-show') {
         pendingNoShow = { $btn, $card, url: `/dashboard/leads/${lead.id}/no-show` };
         $('#no-show-lead-name').text(lead.display_name || lead.name);
