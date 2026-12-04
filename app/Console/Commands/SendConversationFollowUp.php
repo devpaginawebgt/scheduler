@@ -33,7 +33,8 @@ class SendConversationFollowUp extends Command
 
     private function isBusinessHours(): bool
     {
-        $hour = now()->hour;
+        $tz = config('whatsapp.flow_timezone', 'America/Guatemala');
+        $hour = now($tz)->hour;
 
         return $hour >= (int) BotMeta::get('follow_up_business_hours_start', 8)
             && $hour < (int) BotMeta::get('follow_up_business_hours_end', 18);
