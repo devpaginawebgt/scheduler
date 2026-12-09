@@ -22,6 +22,7 @@ class Lead extends Model
         'quote_no_reply_at',
         'quote_no_reply_sent_at',
         'resolved_at',
+        'archived_at',
         'name',
         'company',
         'email',
@@ -35,6 +36,7 @@ class Lead extends Model
         'quote_no_reply_at' => 'datetime',
         'quote_no_reply_sent_at' => 'datetime',
         'resolved_at' => 'datetime',
+        'archived_at' => 'datetime',
     ];
 
     public function stage(): BelongsTo

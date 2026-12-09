@@ -14,7 +14,7 @@ class DashboardController extends Controller
 {
     public function index(): View
     {
-        $stages = Stage::with(['leads' => fn ($q) => $q->with(['conversation', 'appointment'])->orderByDesc('created_at')])
+        $stages = Stage::with(['leads' => fn ($q) => $q->whereNull('archived_at')->with(['conversation', 'appointment'])->orderByDesc('created_at')])
             ->orderBy('position')
             ->get();
 
