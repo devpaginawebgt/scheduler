@@ -223,6 +223,10 @@ Flow screens: DATOS_EMPRESA (empresa, correo, mensajes) → DISPONIBILIDAD (fech
 - `app/Http/Controllers/Api/ChatwootBotController.php` — webhook entry, event routing
 - `app/Http/Controllers/Api/WhatsAppFlowController.php` — flow screen navigation (not final submit)
 
+## Git
+
+- **Never commit without being explicitly asked.** Always wait for the user to say "haz commit" or equivalent before running `git commit`.
+
 ### Pending / Watch For
 
 - `INFO_MESSAGE` in `ProcessChatwootMessageJob` is lorem ipsum — needs real content about IA Conversacional.

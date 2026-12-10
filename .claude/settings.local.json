@@ -4,7 +4,8 @@
       "Bash(vendor/bin/pint --dirty --format agent)",
       "Bash(findstr /i \"login\\\\|register\\\\|dashboard\\\\|redirect\")",
       "Bash(node -e \"console.log\\(require\\('./node_modules/tailwindcss/package.json'\\).version\\)\")",
-      "Bash(vendor/bin/pint app/Http/Controllers/Api/WhatsAppFlowController.php app/Jobs/ProcessFlowSubmissionJob.php app/Models/Lead.php --format agent)"
+      "Bash(vendor/bin/pint app/Http/Controllers/Api/WhatsAppFlowController.php app/Jobs/ProcessFlowSubmissionJob.php app/Models/Lead.php --format agent)",
+      "Bash(Get-ChildItem -Path \"c:\\\\Users\\\\denni\\\\Desktop\\\\Code\\\\01-proyectos\\\\scheduler\\\\routes\" -Filter \"*.php\")"
     ],
     "additionalDirectories": [
       "c:\\Users\\denni\\Desktop\\Code\\01-proyectos"
