@@ -106,9 +106,37 @@
             </span>
         @endif
     @elseif ($stage->name === 'Cotizacion')
+        @php
+            $cotizacionBadge = null;
+            if (! $lead->quote_sent_at && $lead->appointment?->scheduled_at) {
+                $diffH = (int) $lead->appointment->scheduled_at->diffInHours(now());
+                $diffD = (int) $lead->appointment->scheduled_at->diffInDays(now());
+                if ($diffH >= 3) {
+                    $timeStr = $diffD >= 1 ? "{$diffD}d" : "{$diffH}h";
+                    $cotizacionBadge = ['color' => 'bg-red-500', 'label' => "Seguimiento: {$timeStr}"];
+                }
+            } elseif ($lead->quote_sent_at) {
+                if ($lead->quote_no_reply_at) {
+                    $diffD = (int) $lead->quote_no_reply_at->diffInDays(now());
+                    if ($diffD >= 1) {
+                        $cotizacionBadge = ['color' => 'bg-orange-400', 'label' => "Seguimiento: {$diffD}d"];
+                    }
+                } else {
+                    $diffD = (int) $lead->quote_sent_at->diffInDays(now());
+                    if ($diffD >= 1) {
+                        $cotizacionBadge = ['color' => 'bg-red-500', 'label' => "Seguimiento: {$diffD}d"];
+                    }
+                }
+            }
+        @endphp
         @if ($lead->quote_sent_at)
             <span class="inline-block mt-1 text-[10px] font-medium bg-blue-500 text-white rounded-full px-1.5 py-px">
                 Cotización enviada
+            </span>
+        @endif
+        @if ($cotizacionBadge)
+            <span class="inline-block mt-1 text-[10px] font-medium {{ $cotizacionBadge['color'] }} text-white rounded-full px-1.5 py-px">
+                {{ $cotizacionBadge['label'] }}
             </span>
         @endif
     @endif
