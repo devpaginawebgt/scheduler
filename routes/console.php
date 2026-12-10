@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('bot:send-follow-up')->everyTenMinutes();
+Schedule::command('bot:archive-stale-leads')->hourly();
