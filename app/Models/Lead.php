@@ -6,6 +6,7 @@ use Database\Factories\LeadFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Lead extends Model
@@ -52,6 +53,33 @@ class Lead extends Model
     public function appointment(): BelongsTo
     {
         return $this->belongsTo(Appointment::class);
+    }
+
+    public function logs(): HasMany
+    {
+        return $this->hasMany(LeadLog::class);
+    }
+
+    public function archive(string $comment): void
+    {
+        $this->update(['archived_at' => now()]);
+
+        LeadLog::create([
+            'lead_id' => $this->id,
+            'action' => 'archived',
+            'comment' => $comment,
+        ]);
+    }
+
+    public function unarchive(string $comment): void
+    {
+        $this->update(['archived_at' => null]);
+
+        LeadLog::create([
+            'lead_id' => $this->id,
+            'action' => 'unarchived',
+            'comment' => $comment,
+        ]);
     }
 
     public function firstName(): string
