@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Appointment extends Model
@@ -24,6 +25,11 @@ class Appointment extends Model
         'reminder_2h_sent_at',
         'post_meeting_sent_at',
     ];
+
+    public function lead(): BelongsTo
+    {
+        return $this->belongsTo(Lead::class, 'id', 'appointment_id');
+    }
 
     public function botConversation(): HasOne
     {

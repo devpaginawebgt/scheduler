@@ -24,7 +24,7 @@ class SendConversationFollowUp extends Command
 
         $this->send2hFollowUps($chatwoot);
         $this->send22hFollowUps($chatwoot);
-        $this->send3dFollowUps($chatwoot);
+        // $this->send3dFollowUps($chatwoot);
         $this->send24hReminders($chatwoot);
         $this->send2hReminders($chatwoot);
         $this->sendPostMeetingMessages($chatwoot);
@@ -47,6 +47,7 @@ class SendConversationFollowUp extends Command
         BotConversation::where('state', 'bot')
             ->whereNull('follow_up_2h_sent_at')
             ->whereNull('unsubscribed_at')
+            ->whereDoesntHave('lead', fn ($q) => $q->whereNotNull('archived_at'))
             ->with('appointment', 'messages')
             ->get()
             ->filter(fn (BotConversation $conv) => ! $conv->hasAppointment()
@@ -78,6 +79,7 @@ class SendConversationFollowUp extends Command
             ->whereNull('follow_up_22h_sent_at')
             ->whereNull('unsubscribed_at')
             ->where('messaging_consent', true)
+            ->whereDoesntHave('lead', fn ($q) => $q->whereNotNull('archived_at'))
             ->with('appointment', 'messages')
             ->get()
             ->filter(fn (BotConversation $conv) => ! $conv->hasAppointment()
@@ -103,26 +105,27 @@ class SendConversationFollowUp extends Command
 
     private function send3dFollowUps(ChatwootApiService $chatwoot): void
     {
-        $delayDays = (int) BotMeta::get('follow_up_3d_delay_days', 3);
+        // $delayDays = (int) BotMeta::get('follow_up_3d_delay_days', 3);
 
-        BotConversation::where('state', 'bot')
-            ->whereNull('follow_up_3d_sent_at')
-            ->whereNull('unsubscribed_at')
-            ->where('messaging_consent', true)
-            ->get()
-            ->filter(fn (BotConversation $conv) => ! $conv->hasAppointment()
-                && $conv->lastUserMessageAt()?->lt(now()->subDays($delayDays))
-            )
-            ->each(function (BotConversation $conv) use ($chatwoot): void {
-                $nombre = $this->firstName($conv->name);
-                $logText = $nombre
-                    ? str_replace('{nombre}', $nombre, BotMeta::get('follow_up_3d_body_with_name'))
-                    : BotMeta::get('follow_up_3d_body_no_name');
+        // BotConversation::where('state', 'bot')
+        //     ->whereNull('follow_up_3d_sent_at')
+        //     ->whereNull('unsubscribed_at')
+        //     ->where('messaging_consent', true)
+        //     ->whereDoesntHave('lead', fn ($q) => $q->whereNotNull('archived_at'))
+        //     ->get()
+        //     ->filter(fn (BotConversation $conv) => ! $conv->hasAppointment()
+        //         && $conv->lastUserMessageAt()?->lt(now()->subDays($delayDays))
+        //     )
+        //     ->each(function (BotConversation $conv) use ($chatwoot): void {
+        //         $nombre = $this->firstName($conv->name);
+        //         $logText = $nombre
+        //             ? str_replace('{nombre}', $nombre, BotMeta::get('follow_up_3d_body_with_name'))
+        //             : BotMeta::get('follow_up_3d_body_no_name');
 
-                $chatwoot->sendFollowUp3dTemplate($conv->chatwoot_conversation_id, $conv->phone, $nombre);
-                BotMessage::create(['bot_conversation_id' => $conv->id, 'role' => 'bot', 'text' => $logText, 'category' => 'follow_up_3d']);
-                $conv->update(['follow_up_3d_sent_at' => now()]);
-            });
+        //         $chatwoot->sendFollowUp3dTemplate($conv->chatwoot_conversation_id, $conv->phone, $nombre);
+        //         BotMessage::create(['bot_conversation_id' => $conv->id, 'role' => 'bot', 'text' => $logText, 'category' => 'follow_up_3d']);
+        //         $conv->update(['follow_up_3d_sent_at' => now()]);
+        //     });
     }
 
     private function send24hReminders(ChatwootApiService $chatwoot): void
@@ -133,6 +136,7 @@ class SendConversationFollowUp extends Command
         Appointment::whereNull('reminder_24h_sent_at')
             ->whereNull('confirmed_at')
             ->whereBetween('scheduled_at', [$windowStart, $windowEnd])
+            ->whereDoesntHave('lead', fn ($q) => $q->whereNotNull('archived_at'))
             ->with('botConversation.messages')
             ->get()
             ->filter(fn (Appointment $appt) => $appt->scheduled_at->diffInHours($appt->created_at, true) > 24)
@@ -165,6 +169,7 @@ class SendConversationFollowUp extends Command
         Appointment::whereNull('reminder_2h_sent_at')
             ->whereNull('confirmed_at')
             ->whereBetween('scheduled_at', [$windowStart, $windowEnd])
+            ->whereDoesntHave('lead', fn ($q) => $q->whereNotNull('archived_at'))
             ->with('botConversation.messages')
             ->get()
             ->each(function (Appointment $appt) use ($chatwoot): void {
@@ -195,6 +200,7 @@ class SendConversationFollowUp extends Command
         Appointment::whereNull('post_meeting_sent_at')
             ->where('scheduled_at', '<=', $cutoff)
             ->whereNotNull('attended_at')
+            ->whereDoesntHave('lead', fn ($q) => $q->whereNotNull('archived_at'))
             ->with('botConversation.messages')
             ->get()
             ->each(function (Appointment $appt) use ($chatwoot): void {
@@ -228,6 +234,7 @@ class SendConversationFollowUp extends Command
         Lead::whereNotNull('quote_no_reply_at')
             ->whereNull('quote_no_reply_sent_at')
             ->whereNull('resolved_at')
+            ->whereNull('archived_at')
             ->where('quote_no_reply_at', '<=', now()->subHours($delayHours))
             ->with('conversation')
             ->get()

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Support\Carbon;
 
@@ -35,6 +36,11 @@ class BotConversation extends Model
     public function messages(): HasMany
     {
         return $this->hasMany(BotMessage::class);
+    }
+
+    public function lead(): HasOne
+    {
+        return $this->hasOne(Lead::class, 'conversation_id');
     }
 
     public function appointment(): HasOneThrough
