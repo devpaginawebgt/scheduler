@@ -8,12 +8,15 @@
                     <img src="{{ asset('logo.png') }}" alt="PWG" class="h-10 w-auto">
                 </a>
 
-                <div class="hidden sm:flex items-center gap-4">
+                <div class="hidden sm:flex items-center gap-6">
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                         Dashboard
                     </x-nav-link>
                     <x-nav-link :href="route('questions.index')" :active="request()->routeIs('questions.*')">
                         Preguntas
+                    </x-nav-link>
+                    <x-nav-link :href="route('leads.index')" :active="request()->routeIs('leads.*')">
+                        Prospectos
                     </x-nav-link>
                 </div>
             </div>
