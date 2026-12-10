@@ -100,6 +100,7 @@ class DashboardController extends Controller
                 $lead->phone,
                 $lead->name,
             );
+            $appointment->update(['no_show_follow_up_sent_at' => now()]);
         }
 
         $lead->load(['stage', 'conversation', 'appointment']);

@@ -36,7 +36,7 @@
 
     @if (in_array($stage->name, ['Nueva', 'Demo']))
         @if ($lead->conversation?->state === 'handoff')
-            <span class="inline-block mt-1 text-[10px] font-medium bg-purple-600 text-white rounded-full px-1.5 py-px">
+            <span class="inline-block mt-1 text-[10px] font-medium bg-red-400 text-white rounded-full px-1.5 py-px">
                 Handoff
             </span>
         @else
@@ -55,8 +55,8 @@
             );
 
             $badgeBgColor = match(true) {
-                (bool) $lead->conversation?->follow_up_3d_sent_at  => 'bg-red-400',
-                (bool) $lead->conversation?->follow_up_22h_sent_at => 'bg-orange-400',
+                (bool) $lead->conversation?->follow_up_3d_sent_at  => 'bg-zinc-400',
+                (bool) $lead->conversation?->follow_up_22h_sent_at => 'bg-zinc-400',
                 default                                             => 'bg-zinc-400',
             };
         @endphp
@@ -67,14 +67,42 @@
         @endif
     @elseif ($stage->name === 'Demo')
         @php
-            $isConfirmed  = $lead->appointment?->confirmed_at !== null;
-            $badgeBgColor = $isConfirmed ? 'bg-green-600' : 'bg-orange-400';
+            $appt         = $lead->appointment;
+            $isConfirmed  = $appt?->confirmed_at !== null;
+            $badgeBgColor = $isConfirmed ? 'bg-green-600' : 'bg-zinc-400';
             $badgeLabel   = $isConfirmed ? 'Confirmada'   : 'Sin confirmar';
-            $isPending    = $lead->appointment?->scheduled_at?->isFuture();
+            $isPending    = $appt?->scheduled_at?->isFuture();
+
+            // Follow-up badge: only after the meeting and only if not attended
+            $followUpBadge = null;
+            if (! $isPending && $appt && ! $appt->attended_at) {
+                if ($appt->no_show_follow_up_sent_at) {
+                    $ref      = $appt->no_show_follow_up_sent_at;
+                    $diffH    = (int) $ref->diffInHours(now());
+                    $diffD    = (int) $ref->diffInDays(now());
+                    $timeStr  = $diffD >= 1 ? "{$diffD}d" : "{$diffH}h";
+                    if ($diffH >= 1) {
+                        $followUpBadge = ['color' => 'bg-orange-400', 'label' => "Seguimiento: {$timeStr}"];
+                    }
+                } else {
+                    $ref      = $appt->reminder_2h_sent_at ?? $appt->scheduled_at;
+                    $diffH    = (int) $ref->diffInHours(now());
+                    $diffD    = (int) $ref->diffInDays(now());
+                    $timeStr  = $diffD >= 1 ? "{$diffD}d" : "{$diffH}h";
+                    if ($diffH >= 1) {
+                        $followUpBadge = ['color' => 'bg-red-500', 'label' => "Seguimiento: {$timeStr}"];
+                    }
+                }
+            }
         @endphp
         @if ($isPending)
             <span class="inline-block mt-1 text-[10px] font-medium {{ $badgeBgColor }} text-white rounded-full px-1.5 py-px" data-stage-badge>
                 {{ $badgeLabel }}
+            </span>
+        @endif
+        @if ($followUpBadge)
+            <span class="inline-block mt-1 text-[10px] font-medium {{ $followUpBadge['color'] }} text-white rounded-full px-1.5 py-px">
+                {{ $followUpBadge['label'] }}
             </span>
         @endif
     @elseif ($stage->name === 'Cotizacion')
@@ -94,7 +122,9 @@
             <button data-action-btn data-action="attend" class="p-1.5 rounded-md bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-medium transition-colors">
                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
             </button>
-            <button data-action-btn data-action="no-show" class="p-1.5 rounded-md bg-red-500 hover:bg-red-600 text-white text-xs font-medium transition-colors">
+            <button data-action-btn data-action="no-show"
+                    @if ($appt?->no_show_follow_up_sent_at) disabled @endif
+                    class="p-1.5 rounded-md text-white text-xs font-medium transition-colors {{ $appt?->no_show_follow_up_sent_at ? 'bg-red-300 cursor-not-allowed' : 'bg-red-500 hover:bg-red-600' }}">
                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
         </div>

@@ -24,6 +24,7 @@ class Appointment extends Model
         'reminder_24h_sent_at',
         'reminder_2h_sent_at',
         'post_meeting_sent_at',
+        'no_show_follow_up_sent_at',
     ];
 
     public function lead(): BelongsTo
@@ -45,6 +46,7 @@ class Appointment extends Model
             'reminder_24h_sent_at' => 'datetime',
             'reminder_2h_sent_at' => 'datetime',
             'post_meeting_sent_at' => 'datetime',
+            'no_show_follow_up_sent_at' => 'datetime',
         ];
     }
 }
