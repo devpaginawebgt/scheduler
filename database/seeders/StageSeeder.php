@@ -42,14 +42,6 @@ class StageSeeder extends Seeder
                 'header_badge_class' => 'bg-emerald-200 text-emerald-700',
                 'card_class' => 'bg-emerald-50 border-emerald-100',
             ],
-            [
-                'name' => 'Descartado',
-                'position' => 5,
-                'header_class' => 'bg-red-100',
-                'header_text_class' => 'text-red-500',
-                'header_badge_class' => 'bg-red-300 text-red-500',
-                'card_class' => 'bg-red-100 border-red-200',
-            ],
         ];
 
         foreach ($stages as $stage) {
