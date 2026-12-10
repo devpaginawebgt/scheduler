@@ -55,6 +55,25 @@
          class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-lg shadow-lg bg-gray-800 text-white text-sm font-medium max-w-sm text-center pointer-events-none">
     </div>
 
+    <x-modal name="archive-confirm" maxWidth="sm">
+        <div class="p-6">
+            <h3 class="text-base font-semibold text-gray-900">¿Archivar prospecto?</h3>
+            <p class="mt-2 text-sm text-gray-600">
+                <span id="archive-lead-name" class="font-medium"></span> dejará de aparecer en el dashboard. Podrás desarchivarla más adelante.
+            </p>
+            <div class="mt-5 flex justify-end gap-3">
+                <button data-modal-close="archive-confirm"
+                        class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                    Cancelar
+                </button>
+                <button id="archive-confirm-btn"
+                        class="px-4 py-2 text-sm font-medium text-white bg-red-500 rounded-lg hover:bg-red-600 transition-colors">
+                    Archivar
+                </button>
+            </div>
+        </div>
+    </x-modal>
+
     <x-modal name="no-show-confirm" maxWidth="sm">
         <div class="p-6">
             <h3 class="text-base font-semibold text-gray-900">¿Enviar recordatorio?</h3>

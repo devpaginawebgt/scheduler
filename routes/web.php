@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LeadController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QuestionController;
 use Illuminate\Support\Facades\Route;
@@ -16,6 +17,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/dashboard/leads/{lead}/discard', [DashboardController::class, 'discard'])->name('dashboard.lead.discard');
     Route::patch('/dashboard/leads/{lead}/no-show', [DashboardController::class, 'noShow'])->name('dashboard.lead.no-show');
     Route::patch('/dashboard/leads/{lead}/quote-no-reply', [DashboardController::class, 'quoteNoReply'])->name('dashboard.lead.quote-no-reply');
+    Route::patch('/dashboard/leads/{lead}/archive', [DashboardController::class, 'archive'])->name('dashboard.lead.archive');
+
+    Route::get('/prospectos', [LeadController::class, 'index'])->name('leads.index');
 });
 
 Route::middleware('auth')->group(function () {

@@ -17,6 +17,14 @@
 <div class="group relative {{ $stage->card_class }} rounded-xl p-4 shadow-sm border cursor-pointer select-none"
      data-lead-card
      data-lead="{{ $leadJson }}">
+
+    @if ($stage->name !== 'Nueva')
+        <button data-action-btn data-action="archive"
+                class="absolute top-2.5 right-2.5 p-1 rounded text-gray-300 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"
+                title="Archivar">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+        </button>
+    @endif
     <p class="text-xs text-gray-400 mt-0.5">
         <span class="text-sm font-medium text-gray-900 truncate">{{ $lead->name }}&nbsp;</span>
         @if ($lead->company)

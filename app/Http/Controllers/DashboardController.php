@@ -124,6 +124,13 @@ class DashboardController extends Controller
         return $this->moveToStage($lead, 'Descartado');
     }
 
+    public function archive(Lead $lead): JsonResponse
+    {
+        $lead->archive('Archivada manualmente desde el dashboard.');
+
+        return response()->json(['ok' => true]);
+    }
+
     private function moveToStage(Lead $lead, string $stageName): JsonResponse
     {
         $stage = Stage::where('name', $stageName)->firstOrFail();

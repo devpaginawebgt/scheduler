@@ -214,7 +214,27 @@ function showToast(message, durationMs = 4000) {
     toastTimer = setTimeout(() => $toast.addClass('hidden'), durationMs);
 }
 
+let pendingArchive = null;
 let pendingNoShow = null;
+
+$(document).on('click', '#archive-confirm-btn', function () {
+    if (! pendingArchive) return;
+    const { $btn, $card, url } = pendingArchive;
+    pendingArchive = null;
+    $(window).trigger('close-modal', ['archive-confirm']);
+    const $col = $card.closest('[data-stage]');
+    $btn.prop('disabled', true);
+    $.ajax({
+        url,
+        method: 'PATCH',
+        headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
+        success: function () {
+            $col.find('[data-stage-count]').text(function (_, v) { return parseInt(v) - 1; });
+            $card.fadeOut(200, function () { $(this).remove(); });
+        },
+        error: function () { $btn.prop('disabled', false); },
+    });
+});
 
 $(document).on('click', '#no-show-confirm-btn', function () {
     if (! pendingNoShow) return;
@@ -231,7 +251,11 @@ $(document).on('click', '[data-action-btn]', function (e) {
     const lead   = $card.data('lead');
     const action = $btn.data('action');
 
-    if (action === 'attend') {
+    if (action === 'archive') {
+        pendingArchive = { $btn, $card, url: `/dashboard/leads/${lead.id}/archive` };
+        $('#archive-lead-name').text(lead.display_name || lead.name);
+        $(window).trigger('open-modal', ['archive-confirm']);
+    } else if (action === 'attend') {
         patchAndMoveCard($btn, $card, `/dashboard/leads/${lead.id}/attend`, 'Cotizacion');
     } else if (action === 'quote-sent') {
         patchAndReplaceCard($btn, $card, `/dashboard/leads/${lead.id}/quote-sent`);
