@@ -132,6 +132,8 @@ class BotMetaSeeder extends Seeder
             ['code' => 'follow_up_24h_reminder_no_name',   'value' => 'Hola, te recuerdo que mañana tienes tu demo con PWG a las {hora}.'],
             ['code' => 'follow_up_2h_reminder_with_name',  'value' => 'Hola {nombre}, tu demo con PWG empieza en 2 horas, a las {hora}.'],
             ['code' => 'follow_up_2h_reminder_no_name',    'value' => 'Hola, tu demo con PWG empieza en 2 horas, a las {hora}.'],
+            ['code' => 'follow_up_2h_confirmed_reminder_with_name', 'value' => 'Hola {nombre}, tu demo con PWG es hoy a las {hora}. Gracias por confirmar tu asistencia ¡Te esperamos!'],
+            ['code' => 'follow_up_2h_confirmed_reminder_no_name',   'value' => 'Hola, tu demo con PWG es hoy a las {hora}. Gracias por confirmar tu asistencia ¡Te esperamos!'],
             ['code' => 'follow_up_post_meeting_with_name', 'value' => 'Gracias por tu tiempo, {nombre}.'],
             ['code' => 'follow_up_post_meeting_no_name',   'value' => 'Gracias por tu tiempo.'],
             ['code' => 'follow_up_post_meeting_email_suffix', 'value' => ' Te enviaremos la propuesta a {email}.'],

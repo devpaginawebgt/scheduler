@@ -306,6 +306,30 @@ class ChatwootApiService
         ]);
     }
 
+    public function sendConfirmed2hReminderTemplate(int $convId, string $phone, string $nombre, string $hora, string $meetUrl): void
+    {
+        $components = [
+            ['type' => 'body', 'parameters' => [
+                ['type' => 'text', 'parameter_name' => 'nombre', 'text' => $nombre],
+                ['type' => 'text', 'parameter_name' => 'hora', 'text' => $hora],
+            ]],
+        ];
+
+        if ($meetUrl) {
+            $meetCode = basename($meetUrl);
+            Log::info('sendConfirmed2hReminderTemplate: meet code', [
+                'conv_id'   => $convId,
+                'meet_url'  => $meetUrl,
+                'meet_code' => $meetCode,
+            ]);
+            $components[] = ['type' => 'button', 'sub_type' => 'url', 'index' => '0', 'parameters' => [
+                ['type' => 'text', 'text' => $meetCode],
+            ]];
+        }
+
+        $this->sendTemplate($convId, $phone, BotMeta::get('template_confirmed_reminder_2h', 'scheduler_meeting_confirmed_2h_reminder'), $components);
+    }
+
     public function sendPostMeetingTemplate(int $convId, string $phone, string $nombre, ?string $email): void
     {
         $params = [['type' => 'text', 'parameter_name' => 'nombre', 'text' => $nombre]];

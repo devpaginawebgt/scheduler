@@ -60,11 +60,9 @@ class SendConversationFollowUp extends Command
                     : BotMeta::get('follow_up_2h_body_no_name');
 
                 $lastAt = $conv->lastUserMessageAt();
-                if ($lastAt?->gt(now()->subHours(24))) {
-                    $chatwoot->sendFollowUp2h($conv->chatwoot_conversation_id, $conv->phone, $body);
-                } else {
-                    $chatwoot->sendFollowUp22hTemplate($conv->chatwoot_conversation_id, $conv->phone, $nombre);
-                }
+                $lastAt?->gt(now()->subHours(24))
+                    ? $chatwoot->sendFollowUp2h($conv->chatwoot_conversation_id, $conv->phone, $body)
+                    : $chatwoot->sendFollowUp22hTemplate($conv->chatwoot_conversation_id, $conv->phone, $nombre);
 
                 BotMessage::create(['bot_conversation_id' => $conv->id, 'role' => 'bot', 'text' => $body, 'category' => 'follow_up_2h']);
                 $conv->update(['follow_up_2h_sent_at' => now()]);
@@ -92,11 +90,9 @@ class SendConversationFollowUp extends Command
                     : BotMeta::get('follow_up_22h_body_no_name');
 
                 $lastAt = $conv->lastUserMessageAt();
-                if ($lastAt?->gt(now()->subHours(24))) {
-                    $chatwoot->sendFlowButton($conv->chatwoot_conversation_id, $conv->phone, $body);
-                } else {
-                    $chatwoot->sendFollowUp22hTemplate($conv->chatwoot_conversation_id, $conv->phone, $nombre);
-                }
+                $lastAt?->gt(now()->subHours(24))
+                    ? $chatwoot->sendFlowButton($conv->chatwoot_conversation_id, $conv->phone, $body)
+                    : $chatwoot->sendFollowUp22hTemplate($conv->chatwoot_conversation_id, $conv->phone, $nombre);
 
                 BotMessage::create(['bot_conversation_id' => $conv->id, 'role' => 'bot', 'text' => $body, 'category' => 'follow_up_22h']);
                 $conv->update(['follow_up_22h_sent_at' => now()]);
@@ -134,7 +130,6 @@ class SendConversationFollowUp extends Command
         $windowEnd = now()->addHours((int) BotMeta::get('follow_up_24h_window_end_hours', 25));
 
         Appointment::whereNull('reminder_24h_sent_at')
-            ->whereNull('confirmed_at')
             ->whereBetween('scheduled_at', [$windowStart, $windowEnd])
             ->whereDoesntHave('lead', fn ($q) => $q->whereNotNull('archived_at'))
             ->with('botConversation.messages')
@@ -148,11 +143,9 @@ class SendConversationFollowUp extends Command
                     : str_replace('{hora}', $hora, BotMeta::get('follow_up_24h_reminder_no_name'));
 
                 $lastAt = $appt->botConversation?->lastUserMessageAt();
-                if ($lastAt?->gt(now()->subHours(24))) {
-                    $chatwoot->sendReminderButtons($appt->chatwoot_conversation_id, $appt->phone, $body);
-                } else {
-                    $chatwoot->send24hReminderTemplate($appt->chatwoot_conversation_id, $appt->phone, $nombre, $hora);
-                }
+                $lastAt?->gt(now()->subHours(24))
+                    ? $chatwoot->sendReminderButtons($appt->chatwoot_conversation_id, $appt->phone, $body)
+                    : $chatwoot->send24hReminderTemplate($appt->chatwoot_conversation_id, $appt->phone, $nombre, $hora);
 
                 if ($convId = $appt->botConversation?->id) {
                     BotMessage::create(['bot_conversation_id' => $convId, 'role' => 'bot', 'text' => $body, 'category' => 'reminder_24h']);
@@ -167,7 +160,6 @@ class SendConversationFollowUp extends Command
         $windowEnd = now()->addHours((int) BotMeta::get('follow_up_2h_window_end_hours', 3));
 
         Appointment::whereNull('reminder_2h_sent_at')
-            ->whereNull('confirmed_at')
             ->whereBetween('scheduled_at', [$windowStart, $windowEnd])
             ->whereDoesntHave('lead', fn ($q) => $q->whereNotNull('archived_at'))
             ->with('botConversation.messages')
@@ -175,15 +167,24 @@ class SendConversationFollowUp extends Command
             ->each(function (Appointment $appt) use ($chatwoot): void {
                 $nombre = $this->firstName($appt->name);
                 $hora = $this->formatAppointmentTime($appt);
-                $body = $nombre
-                    ? str_replace(['{nombre}', '{hora}'], [$nombre, $hora], BotMeta::get('follow_up_2h_reminder_with_name'))
-                    : str_replace('{hora}', $hora, BotMeta::get('follow_up_2h_reminder_no_name'));
-
                 $lastAt = $appt->botConversation?->lastUserMessageAt();
-                if ($lastAt?->gt(now()->subHours(24))) {
-                    $chatwoot->sendReminderButtons($appt->chatwoot_conversation_id, $appt->phone, $body, $appt->meet_url);
+
+                if ($appt->confirmed_at) {
+                    $body = $nombre
+                        ? str_replace(['{nombre}', '{hora}'], [$nombre, $hora], BotMeta::get('follow_up_2h_confirmed_reminder_with_name'))
+                        : str_replace('{hora}', $hora, BotMeta::get('follow_up_2h_confirmed_reminder_no_name'));
+
+                    $lastAt?->gt(now()->subHours(24))
+                        ? $chatwoot->send($appt->chatwoot_conversation_id, $body.($appt->meet_url ? "\n\n{$appt->meet_url}" : ''))
+                        : $chatwoot->sendConfirmed2hReminderTemplate($appt->chatwoot_conversation_id, $appt->phone, $nombre, $hora, $appt->meet_url ?? '');
                 } else {
-                    $chatwoot->send2hReminderTemplate($appt->chatwoot_conversation_id, $appt->phone, $nombre, $hora, $appt->meet_url ?? '');
+                    $body = $nombre
+                        ? str_replace(['{nombre}', '{hora}'], [$nombre, $hora], BotMeta::get('follow_up_2h_reminder_with_name'))
+                        : str_replace('{hora}', $hora, BotMeta::get('follow_up_2h_reminder_no_name'));
+
+                    $lastAt?->gt(now()->subHours(24))
+                        ? $chatwoot->sendReminderButtons($appt->chatwoot_conversation_id, $appt->phone, $body, $appt->meet_url)
+                        : $chatwoot->send2hReminderTemplate($appt->chatwoot_conversation_id, $appt->phone, $nombre, $hora, $appt->meet_url ?? '');
                 }
 
                 if ($convId = $appt->botConversation?->id) {
@@ -214,11 +215,9 @@ class SendConversationFollowUp extends Command
                 }
 
                 $lastAt = $appt->botConversation?->lastUserMessageAt();
-                if ($lastAt?->gt(now()->subHours(24))) {
-                    $chatwoot->send($appt->chatwoot_conversation_id, $body);
-                } else {
-                    $chatwoot->sendPostMeetingTemplate($appt->chatwoot_conversation_id, $appt->phone, $nombre, $appt->email);
-                }
+                $lastAt?->gt(now()->subHours(24))
+                    ? $chatwoot->send($appt->chatwoot_conversation_id, $body)
+                    : $chatwoot->sendPostMeetingTemplate($appt->chatwoot_conversation_id, $appt->phone, $nombre, $appt->email);
 
                 if ($convId = $appt->botConversation?->id) {
                     BotMessage::create(['bot_conversation_id' => $convId, 'role' => 'bot', 'text' => $body, 'category' => 'post_meeting']);
