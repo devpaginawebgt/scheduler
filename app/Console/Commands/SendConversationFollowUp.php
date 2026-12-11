@@ -28,7 +28,7 @@ class SendConversationFollowUp extends Command
         $this->send24hReminders($chatwoot);
         $this->send2hReminders($chatwoot);
         $this->sendPostMeetingMessages($chatwoot);
-        $this->sendQuoteNoReplyFollowUps($chatwoot);
+        // $this->sendQuoteNoReplyFollowUps($chatwoot);
     }
 
     private function isBusinessHours(): bool
@@ -228,29 +228,29 @@ class SendConversationFollowUp extends Command
 
     private function sendQuoteNoReplyFollowUps(ChatwootApiService $chatwoot): void
     {
-        $delayHours = (int) BotMeta::get('follow_up_quote_no_reply_delay_hours', 2);
+        // $delayHours = (int) BotMeta::get('follow_up_quote_no_reply_delay_hours', 2);
 
-        Lead::whereNotNull('quote_no_reply_at')
-            ->whereNull('quote_no_reply_sent_at')
-            ->whereNull('resolved_at')
-            ->whereNull('archived_at')
-            ->where('quote_no_reply_at', '<=', now()->subHours($delayHours))
-            ->with('conversation')
-            ->get()
-            ->each(function (Lead $lead) use ($chatwoot): void {
-                if (! $lead->phone || ! $lead->conversation) {
-                    return;
-                }
+        // Lead::whereNotNull('quote_no_reply_at')
+        //     ->whereNull('quote_no_reply_sent_at')
+        //     ->whereNull('resolved_at')
+        //     ->whereNull('archived_at')
+        //     ->where('quote_no_reply_at', '<=', now()->subHours($delayHours))
+        //     ->with('conversation')
+        //     ->get()
+        //     ->each(function (Lead $lead) use ($chatwoot): void {
+        //         if (! $lead->phone || ! $lead->conversation) {
+        //             return;
+        //         }
 
-                $nombre = $this->firstName($lead->name);
-                $chatwoot->sendQuoteNoReplyTemplate(
-                    $lead->conversation->chatwoot_conversation_id,
-                    $lead->phone,
-                    $nombre,
-                );
+        //         $nombre = $this->firstName($lead->name);
+        //         $chatwoot->sendQuoteNoReplyTemplate(
+        //             $lead->conversation->chatwoot_conversation_id,
+        //             $lead->phone,
+        //             $nombre,
+        //         );
 
-                $lead->update(['quote_no_reply_sent_at' => now()]);
-            });
+        //         $lead->update(['quote_no_reply_sent_at' => now()]);
+        //     });
     }
 
     private function formatAppointmentTime(Appointment $appt): string
