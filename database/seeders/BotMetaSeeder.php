@@ -11,9 +11,9 @@ class BotMetaSeeder extends Seeder
     {
         $entries = [
             // Numeric configs
-            ['code' => 'bot_history_max',  'value' => '12'],
+            ['code' => 'bot_history_max',  'value' => '16'],
             ['code' => 'bot_max_msg_len',  'value' => '600'],
-            ['code' => 'bot_max_bot_msgs', 'value' => '12'],
+            ['code' => 'bot_max_bot_msgs', 'value' => '16'],
 
             // Handoff triggers
             ['code' => 'msg_too_long',     'value' => 'Para continuar ayudándote con tu solicitud, te pondré en contacto con uno de nuestros agentes.'],
