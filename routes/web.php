@@ -20,6 +20,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/dashboard/leads/{lead}/archive', [DashboardController::class, 'archive'])->name('dashboard.lead.archive');
 
     Route::get('/prospectos', [LeadController::class, 'index'])->name('leads.index');
+    Route::patch('/dashboard/leads/{lead}/unarchive', [DashboardController::class, 'unarchive'])->name('dashboard.lead.unarchive');
 });
 
 Route::middleware('auth')->group(function () {

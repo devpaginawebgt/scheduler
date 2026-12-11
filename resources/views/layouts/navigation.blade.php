@@ -12,11 +12,11 @@
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                         Dashboard
                     </x-nav-link>
-                    <x-nav-link :href="route('questions.index')" :active="request()->routeIs('questions.*')">
-                        Preguntas
-                    </x-nav-link>
                     <x-nav-link :href="route('leads.index')" :active="request()->routeIs('leads.*')">
                         Prospectos
+                    </x-nav-link>
+                    <x-nav-link :href="route('questions.index')" :active="request()->routeIs('questions.*')">
+                        Preguntas
                     </x-nav-link>
                 </div>
             </div>

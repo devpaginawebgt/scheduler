@@ -163,7 +163,12 @@ $(document).on('click', '[data-lead-card]', function () {
     openDrawer($(this).data('lead'));
 });
 
-function patchAndMoveCard($btn, $card, url, targetStage) {
+$(document).on('click', '[data-open-drawer]', function (e) {
+    e.stopPropagation();
+    openDrawer($(this).data('lead'));
+});
+
+function patchAndMoveCard($btn, $card, url, targetStage, onSuccess) {
     $btn.prop('disabled', true).addClass('opacity-60 cursor-not-allowed');
     const $fromCol = $card.closest('[data-stage]');
     $.ajax({
@@ -180,6 +185,7 @@ function patchAndMoveCard($btn, $card, url, targetStage) {
                 $toCol.find('[data-stage-cards]').prepend($newCard);
                 $newCard.fadeIn(200);
             });
+            if (typeof onSuccess === 'function') onSuccess();
         },
         error: function () {
             $btn.prop('disabled', false).removeClass('opacity-60 cursor-not-allowed');
@@ -231,6 +237,7 @@ $(document).on('click', '#archive-confirm-btn', function () {
         success: function () {
             $col.find('[data-stage-count]').text(function (_, v) { return parseInt(v) - 1; });
             $card.fadeOut(200, function () { $(this).remove(); });
+            showToast('Prospecto archivado correctamente.');
         },
         error: function () { $btn.prop('disabled', false); },
     });
@@ -241,7 +248,9 @@ $(document).on('click', '#no-show-confirm-btn', function () {
     const { $btn, $card, url } = pendingNoShow;
     pendingNoShow = null;
     $(window).trigger('close-modal', ['no-show-confirm']);
-    patchAndReplaceCard($btn, $card, url);
+    patchAndReplaceCard($btn, $card, url, () => {
+        showToast('Recordatorio enviado. El prospecto sabe que se perdió la demo.');
+    });
 });
 
 $(document).on('click', '[data-action-btn]', function (e) {
@@ -256,18 +265,26 @@ $(document).on('click', '[data-action-btn]', function (e) {
         $('#archive-lead-name').text(lead.display_name || lead.name);
         $(window).trigger('open-modal', ['archive-confirm']);
     } else if (action === 'attend') {
-        patchAndMoveCard($btn, $card, `/dashboard/leads/${lead.id}/attend`, 'Cotizacion');
+        patchAndMoveCard($btn, $card, `/dashboard/leads/${lead.id}/attend`, 'Cotizacion', () => {
+            showToast('Demo marcada como atendida. El prospecto pasó a Cotización.');
+        });
     } else if (action === 'quote-sent') {
-        patchAndReplaceCard($btn, $card, `/dashboard/leads/${lead.id}/quote-sent`);
+        patchAndReplaceCard($btn, $card, `/dashboard/leads/${lead.id}/quote-sent`, () => {
+            showToast('Cotización marcada como enviada.');
+        });
     } else if (action === 'client') {
-        patchAndMoveCard($btn, $card, `/dashboard/leads/${lead.id}/client`, 'Cliente');
+        patchAndMoveCard($btn, $card, `/dashboard/leads/${lead.id}/client`, 'Cliente', () => {
+            showToast('¡Nuevo cliente! El prospecto fue movido a Cliente.');
+        });
     } else if (action === 'no-client') {
         if (lead.stage === 'Cotizacion' && !lead.quote_no_reply_at) {
             patchAndReplaceCard($btn, $card, `/dashboard/leads/${lead.id}/quote-no-reply`, () => {
-                showToast('Se enviará un recordatorio al prospecto en un lapso de 2 horas.');
+                showToast('Seguimiento registrado. El prospecto sabe que estás pendiente de su respuesta.');
             });
         } else {
-            patchAndMoveCard($btn, $card, `/dashboard/leads/${lead.id}/discard`, 'Descartado');
+            pendingArchive = { $btn, $card, url: `/dashboard/leads/${lead.id}/archive` };
+            $('#archive-lead-name').text(lead.display_name || lead.name);
+            $(window).trigger('open-modal', ['archive-confirm']);
         }
     } else if (action === 'no-show') {
         pendingNoShow = { $btn, $card, url: `/dashboard/leads/${lead.id}/no-show` };

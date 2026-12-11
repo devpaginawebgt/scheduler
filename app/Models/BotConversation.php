@@ -38,6 +38,11 @@ class BotConversation extends Model
         return $this->hasMany(BotMessage::class);
     }
 
+    public function latestMessage(): HasOne
+    {
+        return $this->hasOne(BotMessage::class)->latestOfMany();
+    }
+
     public function lead(): HasOne
     {
         return $this->hasOne(Lead::class, 'conversation_id');

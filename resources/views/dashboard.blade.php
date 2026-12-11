@@ -1,7 +1,7 @@
 <x-app-layout>
     <div class="flex gap-5 overflow-x-auto px-6 py-6 h-[calc(100vh-3.5rem)] items-start">
         @foreach ($stages as $stage)
-            <div class="shrink-0 w-72 flex flex-col" data-stage="{{ $stage->name }}">
+            <div class="flex-1 min-w-64 flex flex-col" data-stage="{{ $stage->name }}">
 
                 {{-- Column header --}}
                 <div class="{{ $stage->header_class }} rounded-xl px-4 py-3 flex items-center justify-between shadow-sm mb-3">

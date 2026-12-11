@@ -132,6 +132,13 @@ class DashboardController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    public function unarchive(Lead $lead): JsonResponse
+    {
+        $lead->update(['archived_at' => null]);
+
+        return response()->json(['ok' => true]);
+    }
+
     private function moveToStage(Lead $lead, string $stageName): JsonResponse
     {
         $stage = Stage::where('name', $stageName)->firstOrFail();
