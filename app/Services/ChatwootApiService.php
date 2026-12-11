@@ -282,7 +282,7 @@ class ChatwootApiService
             ]];
         }
 
-        $this->sendTemplate($convId, $phone, BotMeta::get('template_reminder_2h'), $components);
+        $this->sendTemplate($convId, $phone, BotMeta::get('template_reminder_2h', 'scheduler_meeting_reminder_2h'), $components);
     }
 
     public function sendQuoteNoReplyTemplate(int $convId, string $phone, string $nombre): void
@@ -318,8 +318,8 @@ class ChatwootApiService
         if ($meetUrl) {
             $meetCode = basename($meetUrl);
             Log::info('sendConfirmed2hReminderTemplate: meet code', [
-                'conv_id'   => $convId,
-                'meet_url'  => $meetUrl,
+                'conv_id' => $convId,
+                'meet_url' => $meetUrl,
                 'meet_code' => $meetCode,
             ]);
             $components[] = ['type' => 'button', 'sub_type' => 'url', 'index' => '0', 'parameters' => [
@@ -327,7 +327,7 @@ class ChatwootApiService
             ]];
         }
 
-        $this->sendTemplate($convId, $phone, BotMeta::get('template_confirmed_reminder_2h', 'scheduler_meeting_confirmed_2h_reminder'), $components);
+        $this->sendTemplate($convId, $phone, BotMeta::get('template_confirmed_reminder_2h', 'scheduler_meeting_confirmed_reminder_2h'), $components);
     }
 
     public function sendPostMeetingTemplate(int $convId, string $phone, string $nombre, ?string $email): void

@@ -34,7 +34,7 @@
 
     {{-- Badges by stage --}}
 
-    @if (in_array($stage->name, ['Nueva', 'Demo']))
+    @if (in_array($stage->name, ['Nueva', 'Reunion']))
         @if ($lead->conversation?->state === 'handoff')
             <span class="inline-block mt-1 text-[10px] font-medium bg-red-400 text-white rounded-full px-1.5 py-px">
                 Handoff
@@ -65,7 +65,7 @@
                 Sin respuesta
             </span>
         @endif
-    @elseif ($stage->name === 'Demo')
+    @elseif ($stage->name === 'Reunion')
         @php
             $appt         = $lead->appointment;
             $isConfirmed  = $appt?->confirmed_at !== null;
@@ -145,7 +145,7 @@
         {{ $lead->created_at->diffForHumans() }}
     </p>
 
-    @if ($stage->name === 'Demo')
+    @if ($stage->name === 'Reunion')
         <div class="absolute bottom-3 right-3 flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
             <button data-action-btn data-action="attend" class="p-1.5 rounded-md bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-medium transition-colors">
                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>

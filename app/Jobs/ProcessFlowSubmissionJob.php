@@ -127,10 +127,7 @@ class ProcessFlowSubmissionJob implements ShouldQueue
             return null;
         }
 
-        $consent = $this->responseJson['acepta_mensajes'] ?? null;
-        $consentBool = is_bool($consent) ? $consent : ($consent === 'true');
-
-        $demoStageId = Stage::where('name', 'Demo')->value('id');
+        $demoStageId = Stage::where('name', 'Reunion')->value('id');
 
         $leadUpdates = [
             'company' => $appointment->company,
@@ -151,13 +148,6 @@ class ProcessFlowSubmissionJob implements ShouldQueue
             'text' => $this->buildFlowResponseText($appointment),
             'category' => 'flow_response',
         ]);
-
-        if ($consentBool) {
-            $conv->update([
-                'messaging_consent' => true,
-                'messaging_consent_at' => now(),
-            ]);
-        }
 
         return $conv;
     }
@@ -293,10 +283,6 @@ class ProcessFlowSubmissionJob implements ShouldQueue
         if ($appointment->scheduled_at) {
             $lines[] = 'Fecha agendada: '.$appointment->scheduled_at->shiftTimezone($tz)->format('d/m/Y H:i');
         }
-
-        $consent = $this->responseJson['acepta_mensajes'] ?? null;
-        $consentBool = is_bool($consent) ? $consent : ($consent === 'true');
-        $lines[] = 'Acepta mensajes: '.($consentBool ? 'Sí' : 'No');
 
         return implode("\n", $lines);
     }

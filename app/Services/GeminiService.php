@@ -32,7 +32,7 @@ class GeminiService
             $contextLines[] = 'El usuario llegó a través de: '.$originLabels->get($origin).'.';
         }
         if ($hasAppointment) {
-            $contextLines[] = 'El usuario ya tiene una demo agendada con PWG.';
+            $contextLines[] = 'El usuario ya tiene una reunión agendada con PWG.';
         }
         $userContext = $contextLines ? implode("\n", $contextLines)."\n\n" : '';
 

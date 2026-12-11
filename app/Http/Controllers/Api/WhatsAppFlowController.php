@@ -121,7 +121,7 @@ class WhatsAppFlowController extends Controller
     private const FLOW_ABANDONED_MESSAGES = [
         '¿Tienes alguna duda o no encontraste tu horario? Estamos para ayudarte.',
         '¿Algo no quedó claro? Con gusto te ayudamos a encontrar el mejor horario.',
-        '¿Tuviste algún inconveniente al agendar la demo? Dinos y te ayudamos sin pena.',
+        '¿Tuviste algún inconveniente al agendar la reunión? Dinos y te ayudamos sin pena.',
     ];
 
     private function sendFlowAbandoned(string $flowToken): void

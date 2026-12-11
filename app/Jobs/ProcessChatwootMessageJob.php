@@ -274,11 +274,11 @@ class ProcessChatwootMessageJob implements ShouldQueue
         $appointment = $conversation->appointment;
 
         if (! $appointment) {
-            return 'Demo agendada: No';
+            return 'Reunión agendada: No';
         }
 
         $tz = config('whatsapp.flow_timezone', 'America/Guatemala');
-        $lines = ['Demo agendada: Sí'];
+        $lines = ['Reunión agendada: Sí'];
 
         if ($appointment->name) {
             $lines[] = "Nombre: {$appointment->name}";

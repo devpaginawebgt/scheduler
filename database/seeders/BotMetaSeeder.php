@@ -24,7 +24,7 @@ class BotMetaSeeder extends Seeder
 
             // Appointment confirmation (use {meet_url} as placeholder)
             ['code' => 'msg_appointment_confirmed_with_link', 'value' => '¡Perfecto! Te esperamos. Aquí tienes el enlace: {meet_url}'],
-            ['code' => 'msg_appointment_confirmed_no_link',   'value' => '¡Perfecto! Te esperamos en la demo.'],
+            ['code' => 'msg_appointment_confirmed_no_link',   'value' => '¡Perfecto! Te esperamos en la reunión.'],
 
             // Demo meeting info
             ['code' => 'msg_demo_link',    'value' => '¿Todo listo? Aquí tienes el enlace: {meet_url}'],
@@ -33,19 +33,19 @@ class BotMetaSeeder extends Seeder
             // Handoff suffix variants
             ['code' => 'msg_handoff_during_hours_with_appt', 'value' => 'Un agente te responde en unos minutos.'],
             ['code' => 'msg_handoff_after_hours_with_appt',  'value' => 'Nuestro equipo te escribe mañana a primera hora.'],
-            ['code' => 'msg_handoff_during_hours_no_appt',   'value' => 'Un agente te responde en unos minutos. Mientras tanto, si quieres, deja agendada tu demo.'],
-            ['code' => 'msg_handoff_after_hours_no_appt',    'value' => 'Nuestro equipo te escribe mañana a primera hora. Mientras tanto, ¿quieres dejar agendada tu demo?'],
+            ['code' => 'msg_handoff_during_hours_no_appt',   'value' => 'Un agente te responde en unos minutos. Mientras tanto, si quieres, deja agendada tu reunión.'],
+            ['code' => 'msg_handoff_after_hours_no_appt',    'value' => 'Nuestro equipo te escribe mañana a primera hora. Mientras tanto, ¿quieres dejar agendada tu reunión?'],
 
             // WhatsApp Flow button labels (incoming text the user sends when tapping a button)
-            ['code' => 'button_agendar_demo',    'value' => 'Agendar demo'],
+            ['code' => 'button_agendar_demo',    'value' => 'Agendar reunión'],
             ['code' => 'button_reagendar',       'value' => 'Reagendar'],
             ['code' => 'button_cambiar_horario', 'value' => 'Cambiar horario'],
             ['code' => 'button_escribir_manana', 'value' => 'Sí, escríbeme mañana'],
             ['code' => 'button_confirmar_demo',  'value' => 'Sí, me conecto'],
-            ['code' => 'button_entrar_a_demo',   'value' => 'Entrar a la demo'],
+            ['code' => 'button_entrar_a_demo',   'value' => 'Entrar a la reunión'],
 
             // Reschedule flow: prompt shown when user taps "Cambiar horario"
-            ['code' => 'msg_reschedule_prompt',   'value' => 'Con gusto, desde acá puedes reagendar tu demo.'],
+            ['code' => 'msg_reschedule_prompt',   'value' => 'Con gusto, desde acá puedes reagendar tu reunión.'],
             ['code' => 'msg_slot_unavailable',     'value' => 'El horario que seleccionaste ya no está disponible. Por favor, elige otro.'],
 
             // Conversation origin detection (incoming text → origin code suffix)
@@ -56,7 +56,7 @@ class BotMetaSeeder extends Seeder
 
             // Calendar event config
             ['code' => 'calendar_event_duration_minutes', 'value' => '30'],
-            ['code' => 'calendar_event_title_prefix',     'value' => 'Demo IA Conversacional - '],
+            ['code' => 'calendar_event_title_prefix',     'value' => 'Reunión IA Conversacional - '],
 
             // WhatsApp flow: mensajes-per-day labels (key = numeric value sent by flow)
             ['code' => 'flow_mensajes_1', 'value' => 'Menos de 50'],
@@ -65,11 +65,11 @@ class BotMetaSeeder extends Seeder
             ['code' => 'flow_mensajes_4', 'value' => 'No estoy seguro'],
 
             // WhatsApp flow: appointment confirmation message parts (use {placeholder} for dynamic values)
-            ['code' => 'flow_confirmation_fallback',        'value' => 'Listo, {first_name}. Tu demo ha sido agendada. Te esperamos pronto.'],
-            ['code' => 'flow_confirmation_base',            'value' => 'Listo, {first_name}. Tu demo quedó el {date} a las {time}.'],
-            ['code' => 'flow_confirmation_invite_and_link', 'value' => 'Te enviamos la invitación a {email} y aquí tienes el enlace de la demo: {event_link}.'],
+            ['code' => 'flow_confirmation_fallback',        'value' => 'Listo, {first_name}. Tu reunión ha sido agendada. Te esperamos pronto.'],
+            ['code' => 'flow_confirmation_base',            'value' => 'Listo, {first_name}. Tu reunión quedó el {date} a las {time}.'],
+            ['code' => 'flow_confirmation_invite_and_link', 'value' => 'Te enviamos la invitación a {email} y aquí tienes el enlace de la reunión: {event_link}.'],
             ['code' => 'flow_confirmation_invite_only',     'value' => 'Te enviamos la invitación a {email}.'],
-            ['code' => 'flow_confirmation_link_only',       'value' => 'Aquí tienes el enlace de la demo: {event_link}.'],
+            ['code' => 'flow_confirmation_link_only',       'value' => 'Aquí tienes el enlace de la reunión: {event_link}.'],
             ['code' => 'flow_confirmation_cta',             'value' => 'Para aprovecharla, piensa en las preguntas que más te hacen tus clientes.'],
 
             // Gemini API config
@@ -106,7 +106,7 @@ class BotMetaSeeder extends Seeder
             ['code' => 'template_follow_up_22h',    'value' => 'scheduler_22h_follow_up'],
             ['code' => 'template_follow_up_3d',   'value' => 'scheduler_3d_follow_up'],
             ['code' => 'template_reminder_24h',   'value' => 'scheduler_meeting_24h_reminder'],
-            ['code' => 'template_reminder_2h',    'value' => 'scheduler_meeting_2h_reminder'],
+            ['code' => 'template_reminder_2h',    'value' => 'scheduler_meeting_reminder_2h'],
             ['code' => 'template_post_meeting',   'value' => 'scheduler_post_meeting'],
 
             // Follow-up command: timing configs
@@ -124,16 +124,16 @@ class BotMetaSeeder extends Seeder
             // Follow-up command: outgoing messages (use {nombre}, {hora}, {email} as placeholders)
             ['code' => 'follow_up_2h_body_with_name',  'value' => '{nombre}, ¿pudiste ver la página? Si quieres, agendamos 30 minutos con un ingeniero para ver tu caso, o te escribo mañana por si te surge alguna duda.'],
             ['code' => 'follow_up_2h_body_no_name',    'value' => '¿Pudiste ver la página? Si quieres, agendamos 30 minutos con un ingeniero para ver tu caso, o te escribo mañana por si te surge alguna duda.'],
-            ['code' => 'follow_up_22h_body_with_name', 'value' => 'Hola {nombre}, nos escribiste para ver cómo responder más rápido por WhatsApp. ¿Te quedó alguna duda que te pueda aclarar? Si prefieres, agenda tu demo aquí.'],
-            ['code' => 'follow_up_22h_body_no_name',   'value' => 'Hola, nos escribiste para ver cómo responder más rápido por WhatsApp. ¿Te quedó alguna duda que te pueda aclarar? Si prefieres, agenda tu demo aquí.'],
+            ['code' => 'follow_up_22h_body_with_name', 'value' => 'Hola {nombre}, nos escribiste para ver cómo responder más rápido por WhatsApp. ¿Te quedó alguna duda que te pueda aclarar? Si prefieres, agenda tu reunión aquí.'],
+            ['code' => 'follow_up_22h_body_no_name',   'value' => 'Hola, nos escribiste para ver cómo responder más rápido por WhatsApp. ¿Te quedó alguna duda que te pueda aclarar? Si prefieres, agenda tu reunión aquí.'],
             ['code' => 'follow_up_3d_body_with_name',  'value' => 'Hola {nombre}, ¿todavía te interesa saber cómo responder más rápido por WhatsApp?'],
             ['code' => 'follow_up_3d_body_no_name',    'value' => 'Hola, ¿todavía te interesa saber cómo responder más rápido por WhatsApp?'],
-            ['code' => 'follow_up_24h_reminder_with_name', 'value' => 'Hola {nombre}, te recuerdo que mañana tienes tu demo con PWG a las {hora}.'],
-            ['code' => 'follow_up_24h_reminder_no_name',   'value' => 'Hola, te recuerdo que mañana tienes tu demo con PWG a las {hora}.'],
-            ['code' => 'follow_up_2h_reminder_with_name',  'value' => 'Hola {nombre}, tu demo con PWG empieza en 2 horas, a las {hora}.'],
-            ['code' => 'follow_up_2h_reminder_no_name',    'value' => 'Hola, tu demo con PWG empieza en 2 horas, a las {hora}.'],
-            ['code' => 'follow_up_2h_confirmed_reminder_with_name', 'value' => 'Hola {nombre}, tu demo con PWG es hoy a las {hora}. Gracias por confirmar tu asistencia ¡Te esperamos!'],
-            ['code' => 'follow_up_2h_confirmed_reminder_no_name',   'value' => 'Hola, tu demo con PWG es hoy a las {hora}. Gracias por confirmar tu asistencia ¡Te esperamos!'],
+            ['code' => 'follow_up_24h_reminder_with_name', 'value' => 'Hola {nombre}, te recuerdo que mañana tienes tu reunión con PWG a las {hora}.'],
+            ['code' => 'follow_up_24h_reminder_no_name',   'value' => 'Hola, te recuerdo que mañana tienes tu reunión con PWG a las {hora}.'],
+            ['code' => 'follow_up_2h_reminder_with_name',  'value' => 'Hola {nombre}, tu reunión con PWG empieza en 2 horas, a las {hora}.'],
+            ['code' => 'follow_up_2h_reminder_no_name',    'value' => 'Hola, tu reunión con PWG empieza en 2 horas, a las {hora}.'],
+            ['code' => 'follow_up_2h_confirmed_reminder_with_name', 'value' => 'Hola {nombre}, tu reunión con PWG es hoy a las {hora}. Gracias por confirmar tu asistencia ¡Te esperamos!'],
+            ['code' => 'follow_up_2h_confirmed_reminder_no_name',   'value' => 'Hola, tu reunión con PWG es hoy a las {hora}. Gracias por confirmar tu asistencia ¡Te esperamos!'],
             ['code' => 'follow_up_post_meeting_with_name', 'value' => 'Gracias por tu tiempo, {nombre}.'],
             ['code' => 'follow_up_post_meeting_no_name',   'value' => 'Gracias por tu tiempo.'],
             ['code' => 'follow_up_post_meeting_email_suffix', 'value' => ' Te enviaremos la propuesta a {email}.'],
@@ -154,8 +154,8 @@ PERSONALIDAD Y TONO:
 - Máximo 2-3 líneas por respuesta.
 - No inventes precios, plazos ni funciones que no estén en las PREGUNTAS FRECUENTES. Si no sabes algo, no lo inventes: di que lo consultas con el equipo y pasa la conversación a un agente.
 
-DATOS DE LA DEMO:
-- La demo es virtual con un Ingeniero de PWG, por Google Meet, con duración máxima de 30 minutos.
+DATOS DE LA REUNIÓN:
+- La reunión es virtual con un Ingeniero de PWG, por Google Meet, con duración máxima de 30 minutos.
 
 CATEGORÍAS DE RESPUESTA:
 Debes clasificar cada mensaje en UNA de estas categorías y responder según las instrucciones:
@@ -163,13 +163,13 @@ Debes clasificar cada mensaje en UNA de estas categorías y responder según las
 1. saludo — El usuario saluda o no tiene un tema claro aún.
    Respuesta: Saluda al usuario por su nombre de forma cálida y natural. Adapta las palabras al contexto: si ya hay historial, retoma el hilo; si es el primer mensaje sé más introductorio, incluye los tres elementos siguientes, pero redáctalos con tus propias palabras cada vez:
    - Una frase corta sobre la propuesta de valor de PWG: ayudamos a los negocios a responder más rápido por WhatsApp con un agente de IA.
-   - Más información sobre el servicio (no ofrezcas que agenden demo en este link): whatsapp.paginawebguatemala.com.
-   - Una invitación a agendar una demo de 30 minutos con un ingeniero de PWG.
+   - Más información sobre el servicio (no ofrezcas que agenden reunión en este link): whatsapp.paginawebguatemala.com.
+   - Una invitación a agendar una reunión de 30 minutos con un ingeniero de PWG.
 
 2. informacion — El usuario pregunta sobre la solución de PWG, el agente de WhatsApp, funciones, precios, implementación, casos de uso o cualquier tema sobre los servicios de PWG.
    Para responder sigue las instrucciones del bloque PREGUNTAS FRECUENTES al final de este prompt.
 
-3. agendar — El usuario quiere agendar una cita, demo o reunión.
+3. agendar — El usuario quiere agendar una cita o reunión.
    Respuesta: Responde con "con gusto" o "perfecto" y dile que toque el botón para elegir fecha y hora.
 
 4. identificacion — El usuario pregunta si habla con un bot, una IA o una persona real.
@@ -205,7 +205,7 @@ Donde:
 
 PREGUNTAS FRECUENTES:
 Usa esta base de conocimiento para responder la categoría "informacion". Redacta con tus propias palabras, de forma natural y conversacional. Responde solo lo que el usuario preguntó, sin introducir temas que no mencionó. Máximo 2-3 líneas, sin markdown.
-Si en el contexto se indica que el usuario ya tiene una demo agendada, no sugieras agendar una demo en ninguna parte de tu respuesta.
+Si en el contexto se indica que el usuario ya tiene una reunión agendada, no sugieras agendar una reunión en ninguna parte de tu respuesta.
 
 {{FAQ_QUESTIONS}}
 

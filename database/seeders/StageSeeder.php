@@ -19,7 +19,7 @@ class StageSeeder extends Seeder
                 'card_class' => 'bg-white border-gray-100',
             ],
             [
-                'name' => 'Demo',
+                'name' => 'Reunion',
                 'position' => 2,
                 'header_class' => 'bg-orange-100',
                 'header_text_class' => 'text-orange-800',

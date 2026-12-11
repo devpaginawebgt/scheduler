@@ -12,13 +12,13 @@ class QuestionSeeder extends Seeder
         $questions = [
             [
                 'question' => '¿Cuánto cuesta?',
-                'answer' => 'El plan base es Q300 al mes + IVA por 1,000 mensajes. Incluye soporte regional y capacitación virtual. La demo no tiene costo: el ingeniero revisa cuántos mensajes recibes y te recomienda el plan ideal.
+                'answer' => 'El plan base es Q300 al mes + IVA por 1,000 mensajes. Incluye soporte regional y capacitación virtual. La reunión no tiene costo: el ingeniero revisa cuántos mensajes recibes y te recomienda el plan ideal.
 
 Dato adicional (solo si el usuario pide ver más planes, opciones o combos de mensajes): También tenemos combos de 5,000 mensajes (Q1,400 + IVA) y 10,000 mensajes (Q2,400 + IVA), lo que sale entre 3 y 3.75 centavos de dólar por mensaje.',
             ],
             [
                 'question' => '¿Cuál es el precio por la configuración del servicio?',
-                'answer' => 'El trabajo del ingeniero se cobra por hora, Q150 + IVA. En la demo analizamos tu caso y te decimos cuántas horas necesita tu implementación.',
+                'answer' => 'El trabajo del ingeniero se cobra por hora, Q150 + IVA. En la reunión analizamos tu caso y te decimos cuántas horas necesita tu implementación.',
             ],
             // [
             //     'question' => '¿Cómo se compara con el agente de IA de Meta?',
@@ -34,7 +34,7 @@ Dato adicional (solo si el usuario pide ver más planes, opciones o combos de me
             ],
             [
                 'question' => '¿Puedo usar mi número actual?',
-                'answer' => 'Sí. Podemos conectar el agente a tu número actual, el que tus clientes ya tienen guardado, o usar uno nuevo. En la demo el ingeniero revisa contigo la mejor opción.',
+                'answer' => 'Sí. Podemos conectar el agente a tu número actual, el que tus clientes ya tienen guardado, o usar uno nuevo. En la reunión el ingeniero revisa contigo la mejor opción.',
             ],
             [
                 'question' => '¿Cuánto tarda la implementación?',
@@ -46,7 +46,7 @@ Dato adicional (solo si el usuario pide ver más planes, opciones o combos de me
             ],
             [
                 'question' => '¿Se conecta con mi sistema?',
-                'answer' => 'Se puede conectar con Google Calendar, CRM, ERP o inventario según lo que uses. Eso se define en la configuración inicial. El trabajo del ingeniero se cobra por hora (Q150 + IVA); en la demo te decimos cuántas horas necesita tu caso.',
+                'answer' => 'Se puede conectar con Google Calendar, CRM, ERP o inventario según lo que uses. Eso se define en la configuración inicial. El trabajo del ingeniero se cobra por hora (Q150 + IVA); en la reunión te decimos cuántas horas necesita tu caso.',
             ],
             [
                 'question' => '¿Dan soporte?',

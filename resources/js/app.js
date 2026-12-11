@@ -57,7 +57,7 @@ function renderAppointment($body, appt) {
     const statusText  = appt.confirmed ? 'Confirmada' : 'Sin confirmar';
 
     const $header = $('<div>').addClass('flex items-center gap-2').append(
-        $('<p>').addClass('text-xs font-semibold text-gray-700 uppercase tracking-wide').text('Demo agendada')
+        $('<p>').addClass('text-xs font-semibold text-gray-700 uppercase tracking-wide').text('Reunión agendada')
     );
     if (isPending) {
         $header.append($('<span>').addClass(`text-xs font-medium px-2 py-0.5 rounded-full ${statusClass}`).text(statusText));
@@ -249,7 +249,7 @@ $(document).on('click', '#no-show-confirm-btn', function () {
     pendingNoShow = null;
     $(window).trigger('close-modal', ['no-show-confirm']);
     patchAndReplaceCard($btn, $card, url, () => {
-        showToast('Recordatorio enviado. El prospecto sabe que se perdió la demo.');
+        showToast('Recordatorio enviado. El prospecto sabe que se perdió la reunión.');
     });
 });
 
@@ -266,7 +266,7 @@ $(document).on('click', '[data-action-btn]', function (e) {
         $(window).trigger('open-modal', ['archive-confirm']);
     } else if (action === 'attend') {
         patchAndMoveCard($btn, $card, `/dashboard/leads/${lead.id}/attend`, 'Cotizacion', () => {
-            showToast('Demo marcada como atendida. El prospecto pasó a Cotización.');
+            showToast('Reunión marcada como atendida. El prospecto pasó a Cotización.');
         });
     } else if (action === 'quote-sent') {
         patchAndReplaceCard($btn, $card, `/dashboard/leads/${lead.id}/quote-sent`, () => {

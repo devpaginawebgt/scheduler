@@ -48,7 +48,7 @@
                             <th class="px-5 py-3 font-semibold">Empresa</th>
                             <th class="px-5 py-3 font-semibold">Contacto</th>
                             <th class="px-5 py-3 font-semibold">Stage</th>
-                            <th class="px-5 py-3 font-semibold">Demo</th>
+                            <th class="px-5 py-3 font-semibold">Reunion</th>
                             <th class="px-5 py-3 font-semibold">Último mensaje</th>
                             <th class="px-5 py-3 font-semibold">Cotización</th>
                             <th class="px-5 py-3"></th>
@@ -59,7 +59,7 @@
                             @php
                                 $stageBadge = match ($lead->stage->name) {
                                     'Nueva'       => 'bg-gray-100 text-gray-600',
-                                    'Demo'        => 'bg-orange-100 text-orange-700',
+                                    'Reunion'        => 'bg-orange-100 text-orange-700',
                                     'Cotizacion'  => 'bg-blue-100 text-blue-700',
                                     'Cliente'     => 'bg-emerald-100 text-emerald-700',
                                     'Descartado'  => 'bg-red-100 text-red-700',

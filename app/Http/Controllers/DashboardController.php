@@ -61,7 +61,7 @@ class DashboardController extends Controller
         if ($lead->appointment) {
             $conv = BotConversation::where('chatwoot_conversation_id', $lead->appointment->chatwoot_conversation_id)->first();
             if ($conv && ! $conv->isHandedOff()) {
-                $chatwoot->handoff($lead->appointment->chatwoot_conversation_id, 'Demo atendida.');
+                $chatwoot->handoff($lead->appointment->chatwoot_conversation_id, 'Reunión atendida.');
                 $conv->update(['state' => 'handoff']);
             }
         }
