@@ -238,29 +238,20 @@ class ProcessFlowSubmissionJob implements ShouldQueue
         $dateFmt = $dt->locale('es')->isoFormat('dddd D [de] MMMM');
         $timeFmt = $this->formatTime($dt);
 
-        $parts = [
-            str_replace(
-                ['{first_name}', '{date}', '{time}'],
-                [$firstName, $dateFmt, $timeFmt],
-                BotMeta::get('flow_confirmation_base')
-            ),
-        ];
+        $header = str_replace('{first_name}', $firstName, BotMeta::get('flow_confirmation_base'));
 
-        if ($email && $eventLink) {
-            $parts[] = str_replace(
-                ['{email}', '{event_link}'],
-                [$email, $eventLink],
-                BotMeta::get('flow_confirmation_invite_and_link')
-            );
-        } elseif ($email) {
-            $parts[] = str_replace('{email}', $email, BotMeta::get('flow_confirmation_invite_only'));
-        } elseif ($eventLink) {
-            $parts[] = str_replace('{event_link}', $eventLink, BotMeta::get('flow_confirmation_link_only'));
+        $detailLines = ["Fecha: {$dateFmt}", "Hora: {$timeFmt}"];
+        if ($eventLink) {
+            $detailLines[] = str_replace('{event_link}', $eventLink, BotMeta::get('flow_confirmation_link_only'));
         }
 
-        $parts[] = BotMeta::get('flow_confirmation_cta');
+        $footerLines = [];
+        if ($email) {
+            $footerLines[] = str_replace('{email}', $email, BotMeta::get('flow_confirmation_invite_only'));
+        }
+        $footerLines[] = BotMeta::get('flow_confirmation_cta');
 
-        return implode(' ', $parts);
+        return $header."\n\n".implode("\n", $detailLines)."\n\n".implode("\n", $footerLines);
     }
 
     private function buildFlowResponseText(Appointment $appointment): string

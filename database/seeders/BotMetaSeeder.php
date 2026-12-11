@@ -65,12 +65,11 @@ class BotMetaSeeder extends Seeder
             ['code' => 'flow_mensajes_4', 'value' => 'No estoy seguro'],
 
             // WhatsApp flow: appointment confirmation message parts (use {placeholder} for dynamic values)
-            ['code' => 'flow_confirmation_fallback',        'value' => 'Listo, {first_name}. Tu reunión ha sido agendada. Te esperamos pronto.'],
-            ['code' => 'flow_confirmation_base',            'value' => 'Listo, {first_name}. Tu reunión quedó el {date} a las {time}.'],
-            ['code' => 'flow_confirmation_invite_and_link', 'value' => 'Te enviamos la invitación a {email} y aquí tienes el enlace de la reunión: {event_link}.'],
-            ['code' => 'flow_confirmation_invite_only',     'value' => 'Te enviamos la invitación a {email}.'],
-            ['code' => 'flow_confirmation_link_only',       'value' => 'Aquí tienes el enlace de la reunión: {event_link}.'],
-            ['code' => 'flow_confirmation_cta',             'value' => 'Para aprovecharla, piensa en las preguntas que más te hacen tus clientes.'],
+            ['code' => 'flow_confirmation_fallback',    'value' => 'Listo, {first_name}. Tu reunión ha sido agendada. Te esperamos pronto.'],
+            ['code' => 'flow_confirmation_base',        'value' => 'Listo, {first_name}. Tu reunión quedó agendada:'],
+            ['code' => 'flow_confirmation_link_only',   'value' => 'Enlace: {event_link}'],
+            ['code' => 'flow_confirmation_invite_only', 'value' => 'También te enviamos la invitación a {email}.'],
+            ['code' => 'flow_confirmation_cta',         'value' => 'Ten a mano las preguntas que más te hacen tus clientes y vemos cómo las respondería el agente.'],
 
             // Gemini API config
             ['code' => 'gemini_max_output_tokens', 'value' => '10000'],
@@ -128,10 +127,10 @@ class BotMetaSeeder extends Seeder
             ['code' => 'follow_up_22h_body_no_name',   'value' => 'Hola, nos escribiste para ver cómo responder más rápido por WhatsApp. ¿Te quedó alguna duda que te pueda aclarar? Si prefieres, agenda tu reunión aquí.'],
             ['code' => 'follow_up_3d_body_with_name',  'value' => 'Hola {nombre}, ¿todavía te interesa saber cómo responder más rápido por WhatsApp?'],
             ['code' => 'follow_up_3d_body_no_name',    'value' => 'Hola, ¿todavía te interesa saber cómo responder más rápido por WhatsApp?'],
-            ['code' => 'follow_up_24h_reminder_with_name', 'value' => 'Hola {nombre}, te recuerdo que mañana tienes tu reunión con PWG a las {hora}.'],
-            ['code' => 'follow_up_24h_reminder_no_name',   'value' => 'Hola, te recuerdo que mañana tienes tu reunión con PWG a las {hora}.'],
-            ['code' => 'follow_up_2h_reminder_with_name',  'value' => 'Hola {nombre}, tu reunión con PWG empieza en 2 horas, a las {hora}.'],
-            ['code' => 'follow_up_2h_reminder_no_name',    'value' => 'Hola, tu reunión con PWG empieza en 2 horas, a las {hora}.'],
+            ['code' => 'follow_up_24h_reminder_with_name', 'value' => 'Hola {nombre}, te recordamos que mañana a las {hora} tienes tu reunión con un ingeniero de PWG por Google Meet. ¿Nos confirmas si te conectas?'],
+            ['code' => 'follow_up_24h_reminder_no_name',   'value' => 'Hola, te recordamos que mañana a las {hora} tienes tu reunión con un ingeniero de PWG por Google Meet. ¿Nos confirmas si te conectas?'],
+            ['code' => 'follow_up_2h_reminder_with_name',  'value' => 'Hola {nombre}, te recordamos tu reunión con un ingeniero de PWG a las {hora} . ¿Nos confirmas si te conectas?'],
+            ['code' => 'follow_up_2h_reminder_no_name',    'value' => 'Hola, te recordamos tu reunión con un ingeniero de PWG a las {hora} . ¿Nos confirmas si te conectas?'],
             ['code' => 'follow_up_2h_confirmed_reminder_with_name', 'value' => 'Hola {nombre}, tu reunión con PWG es hoy a las {hora}. Gracias por confirmar tu asistencia ¡Te esperamos!'],
             ['code' => 'follow_up_2h_confirmed_reminder_no_name',   'value' => 'Hola, tu reunión con PWG es hoy a las {hora}. Gracias por confirmar tu asistencia ¡Te esperamos!'],
             ['code' => 'follow_up_post_meeting_with_name', 'value' => 'Gracias por tu tiempo, {nombre}.'],
@@ -161,10 +160,14 @@ CATEGORÍAS DE RESPUESTA:
 Debes clasificar cada mensaje en UNA de estas categorías y responder según las instrucciones:
 
 1. saludo — El usuario saluda o no tiene un tema claro aún.
-   Respuesta: Saluda al usuario por su nombre de forma cálida y natural. Adapta las palabras al contexto: si ya hay historial, retoma el hilo; si es el primer mensaje sé más introductorio, incluye los tres elementos siguientes, pero redáctalos con tus propias palabras cada vez:
-   - Una frase corta sobre la propuesta de valor de PWG: ayudamos a los negocios a responder más rápido por WhatsApp con un agente de IA.
-   - Más información sobre el servicio (no ofrezcas que agenden reunión en este link): whatsapp.paginawebguatemala.com.
-   - Una invitación a agendar una reunión de 30 minutos con un ingeniero de PWG.
+   Respuesta: Envía siempre este mensaje, adaptando solo el saludo según la hora del día (buenos días / buenas tardes / buenas noches) y el nombre del prospecto:
+
+   "Hola [nombre], [buenos días/tardes/noches]. Qué gusto saludarte.
+   Con nuestro agente de IA, tu negocio responde en segundos por WhatsApp y agenda citas, aunque sea de noche o estés ocupado.
+   Conoce más en whatsapp.paginawebguatemala.com o escríbeme tus preguntas por aquí.
+   ¿Te explicamos cómo funcionaría en tu negocio? Agenda una reunión de 30 minutos, sin costo, y resolvemos todas tus dudas.
+
+   Toca el botón y elige el día y la hora 👇"
 
 2. informacion — El usuario pregunta sobre la solución de PWG, el agente de WhatsApp, funciones, precios, implementación, casos de uso o cualquier tema sobre los servicios de PWG.
    Para responder sigue las instrucciones del bloque PREGUNTAS FRECUENTES al final de este prompt.
