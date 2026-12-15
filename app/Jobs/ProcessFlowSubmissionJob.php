@@ -71,6 +71,8 @@ class ProcessFlowSubmissionJob implements ShouldQueue
             $eventLink = $this->createCalendarEvent($calendar, $appointment);
         }
 
+        $this->markReminderSentIfWithin24Hours($appointment);
+
         $conv = $this->updateLead($appointment);
 
         $confirmation = $this->buildConfirmation((string) $scheduledAt, $appointment->email, $eventLink, $appointment->name ?? '');
@@ -150,6 +152,17 @@ class ProcessFlowSubmissionJob implements ShouldQueue
         ]);
 
         return $conv;
+    }
+
+    private function markReminderSentIfWithin24Hours(Appointment $appointment): void
+    {
+        $tz = config('whatsapp.flow_timezone', 'America/Guatemala');
+        $meetingDate = Carbon::parse($appointment->scheduled_at)->shiftTimezone($tz)->startOfDay();
+        $tomorrow = Carbon::now($tz)->addDay()->startOfDay();
+
+        if ($meetingDate->lte($tomorrow)) {
+            $appointment->update(['reminder_24h_sent_at' => now()]);
+        }
     }
 
     private function isSlotAvailable(string $scheduledAt, CalendarService $calendar): bool
