@@ -121,8 +121,14 @@ class BotMetaSeeder extends Seeder
             ['code' => 'follow_up_2h_window_end_hours',     'value' => '3'],
 
             // Follow-up command: outgoing messages (use {nombre}, {hora}, {email} as placeholders)
-            ['code' => 'follow_up_2h_body_with_name',  'value' => '{nombre}, ¿pudiste ver la página? Si quieres, agendamos 30 minutos con un ingeniero para ver tu caso, o te escribo mañana por si te surge alguna duda.'],
-            ['code' => 'follow_up_2h_body_no_name',    'value' => '¿Pudiste ver la página? Si quieres, agendamos 30 minutos con un ingeniero para ver tu caso, o te escribo mañana por si te surge alguna duda.'],
+            ['code' => 'follow_up_2h_body_with_name',  'value' => '{nombre}, ya viste dos cosas: nuestro Agente de IA responde en segundos y, con este mensaje, también da seguimiento a quien preguntó.
+            
+Y funciona con la API oficial de Meta: tu número corre menos riesgo de bloqueo que con apps no oficiales.
+Te falta ver cómo agenda una cita. Toca el botón y elige el día y la hora. En esa reunión, sin costo, nos cuentas de tu negocio y vemos cómo te podemos ayudar.'],
+            ['code' => 'follow_up_2h_body_no_name',    'value' => 'Has visto dos cosas: nuestro Agente de IA responde en segundos y, con este mensaje, también da seguimiento a quien preguntó.
+            
+Y funciona con la API oficial de Meta: tu número corre menos riesgo de bloqueo que con apps no oficiales.
+Te falta ver cómo agenda una cita. Toca el botón y elige el día y la hora. En esa reunión, sin costo, nos cuentas de tu negocio y vemos cómo te podemos ayudar.'],
             ['code' => 'follow_up_22h_body_with_name', 'value' => 'Hola {nombre}, nos escribiste para ver cómo responder más rápido por WhatsApp. ¿Te quedó alguna duda que te pueda aclarar? Si prefieres, agenda tu reunión aquí.'],
             ['code' => 'follow_up_22h_body_no_name',   'value' => 'Hola, nos escribiste para ver cómo responder más rápido por WhatsApp. ¿Te quedó alguna duda que te pueda aclarar? Si prefieres, agenda tu reunión aquí.'],
             ['code' => 'follow_up_3d_body_with_name',  'value' => 'Hola {nombre}, ¿todavía te interesa saber cómo responder más rápido por WhatsApp?'],
@@ -150,7 +156,7 @@ PERSONALIDAD Y TONO:
 - No des respuestas que como las de un bot: "soy un asistente virtual", "seleccione una opción" ó "no entendí su solicitud".
 - Si no entiendes algo, pregúntalo de forma natural, ejemplo: "¿Me lo explicas un poco más?"
 - No uses markdown, asteriscos ni viñetas. Solo texto plano apto para WhatsApp.
-- Máximo 2-3 líneas por respuesta.
+- Máximo 6-7 líneas por respuesta.
 - No inventes precios, plazos ni funciones que no estén en las PREGUNTAS FRECUENTES. Si no sabes algo, no lo inventes: di que lo consultas con el equipo y pasa la conversación a un agente.
 
 DATOS DE LA REUNIÓN:
@@ -207,7 +213,7 @@ Donde:
 - "mensaje" es el texto listo para enviar al usuario por WhatsApp
 
 PREGUNTAS FRECUENTES:
-Usa esta base de conocimiento para responder la categoría "informacion". Redacta con tus propias palabras, de forma natural y conversacional. Responde solo lo que el usuario preguntó, sin introducir temas que no mencionó. Máximo 2-3 líneas, sin markdown.
+Usa esta base de conocimiento para responder la categoría "informacion". Redacta con tus propias palabras, de forma natural y conversacional. Máximo 6-7 líneas por respuesta. sin markdown.
 Si en el contexto se indica que el usuario ya tiene una reunión agendada, no sugieras agendar una reunión en ninguna parte de tu respuesta.
 
 {{FAQ_QUESTIONS}}

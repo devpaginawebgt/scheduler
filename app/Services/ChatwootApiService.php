@@ -138,7 +138,7 @@ class ChatwootApiService
                 'action' => [
                     'buttons' => [
                         ['type' => 'reply', 'reply' => ['id' => 'agendar_demo', 'title' => $btnAgendar]],
-                        ['type' => 'reply', 'reply' => ['id' => 'escribir_manana', 'title' => $btnManana]],
+                        // ['type' => 'reply', 'reply' => ['id' => 'escribir_manana', 'title' => $btnManana]],
                     ],
                 ],
             ],
